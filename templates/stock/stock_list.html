@@ -1,0 +1,107 @@
+{% extends "base_dashboard.html" %}
+{% block title %}Stock{% endblock %}
+{% block nav_stock %}active{% endblock %}
+{% block extra_css %}{% include "stock/_styles.html" %}{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+        <div>
+            <h1 class="page-title">Stock</h1>
+            {% if show_order %}
+            <p class="page-subtitle">Products at or below their reorder point. The suggested amount fills them up to the maximum; change it if you like, then add them to the cart.</p>
+            {% else %}
+            <p class="page-subtitle">How much is in the kitchen right now. Deliveries are added when an order's invoice is checked and the PO closes; record what is used, wasted or counted here (or by Alexa).</p>
+            {% endif %}
+        </div>
+        {% if needs_order and not show_order %}
+            <div>
+                <a href="?show=order" class="btn" style="text-decoration: none; display: inline-block; color: #fff !important;">Order {{ needs_order }} low item{{ needs_order|pluralize }}</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="summary">
+        <a href="{% url 'stock:stock_list' %}" class="{% if not show_order %}active{% endif %}">All products</a>
+        <a href="?show=order" class="{% if show_order %}active{% endif %}">To order ({{ needs_order }})</a>
+        <a href="{% url 'stock:recon' %}">Recon{% if recon.due %} ({{ recon.left }}){% endif %}</a>
+        {% if not_counted %}<a href="{% url 'stock:stock_list' %}">Not counted yet: {{ not_counted }}</a>{% endif %}
+    </div>
+
+    {% if show_order %}
+        {% if rows %}
+        <form method="post" action="{% url 'stock:add_to_cart' %}" class="order-list">
+            {% csrf_token %}
+            <input type="hidden" name="selected" value="1">
+            <table class="history">
+                <thead><tr><th></th><th>Product</th><th>In stock</th><th>Reorder at</th><th>Max</th><th>Order (bags/boxes)</th><th>From vendor</th></tr></thead>
+                <tbody>
+                {% for row in rows %}
+                    {% with p=row.product %}
+                    <tr>
+                        <td><input type="checkbox" name="product" value="{{ p.pk }}" checked {% if not row.vendor %}disabled{% endif %}></td>
+                        <td><a class="stock-name" href="{% url 'stock:history' p.pk %}">{{ p.display_name }}</a><br><span class="badge badge-{{ row.status }}" style="margin-left: 0;">{{ row.status_label }}</span></td>
+                        <td>{{ row.level_text }}</td>
+                        <td>{{ p.stock_reorder_point|default_if_none:"-"|floatformat:"-2" }}</td>
+                        <td>{{ p.stock_max|default_if_none:"-"|floatformat:"-2" }}</td>
+                        <td><input class="order-qty" type="number" name="packs_{{ p.pk }}" min="1" step="1" value="{{ row.suggested }}"> {{ p.get_pack_type_display|lower }}s</td>
+                        <td>{% if row.vendor %}{{ row.vendor }}{% else %}<span style="color: #b91c1c;">No vendor price</span>{% endif %}</td>
+                    </tr>
+                    {% endwith %}
+                {% endfor %}
+                </tbody>
+            </table>
+            <div style="display: flex; justify-content: flex-end; margin-top: 14px;">
+                <button type="submit" class="btn">Add selected to cart</button>
+            </div>
+        </form>
+        {% else %}
+            <div class="empty">Nothing needs ordering right now.</div>
+        {% endif %}
+    {% else %}
+    {% for row in rows %}
+        {% with p=row.product %}
+        <div class="stock-card{% if row.needs_order %} alert{% endif %}">
+            <div class="stock-top">
+                <div>
+                    <a class="stock-name" href="{% url 'stock:history' p.pk %}">{{ p.display_name }}</a>
+                    <span class="stock-pack">{{ p.get_pack_type_display }} &middot; {{ p.quantity_per_pack|floatformat:"-2" }} {{ p.quantity_unit }} each</span>
+                </div>
+                <div>
+                    <span class="stock-level">{{ row.level_text }}</span>
+                    <span class="badge badge-{{ row.status }}">{{ row.status_label }}</span>
+                </div>
+            </div>
+            {% if row.needs_order %}
+                <div class="suggest">Suggested order: {{ row.suggested }} {% if row.suggested == 1 %}{{ p.get_pack_type_display|lower }}{% else %}{{ p.get_pack_type_display|lower }}s{% endif %}{% if p.stock_max != None %} (fills up to the maximum){% endif %}</div>
+            {% endif %}
+            <div class="stock-forms">
+                <form method="post" action="{% url 'stock:record' p.pk %}" class="mini-form">
+                    {% csrf_token %}
+                    <label>{% if row.status == "not_counted" %}Count the opening stock, or record use / waste{% else %}Record use, waste or a count{% endif %}</label>
+                    <input name="amount" type="number" step="0.01" min="0" placeholder="Amount" required>
+                    <select name="unit">{% for value, label in row.units %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+                    {% if row.status != "not_counted" %}
+                        <button name="action" value="usage">Used</button>
+                        <button name="action" value="waste">Waste</button>
+                    {% endif %}
+                    <button name="action" value="count" class="primary">{% if row.status == "not_counted" %}Set stock{% else %}Count{% endif %}</button>
+                </form>
+                <div class="mini-form limits-view">
+                    <label>Limits in {{ p.get_pack_type_display|lower }}s</label>
+                    {% if p.stock_min == None and p.stock_reorder_point == None and p.stock_max == None %}
+                        <span>Not set yet.</span>
+                    {% else %}
+                        <span>Min <strong>{{ p.stock_min|default_if_none:"-"|floatformat:"-2" }}</strong></span>
+                        <span>&middot; Reorder at <strong>{{ p.stock_reorder_point|default_if_none:"-"|floatformat:"-2" }}</strong></span>
+                        <span>&middot; Max <strong>{{ p.stock_max|default_if_none:"-"|floatformat:"-2" }}</strong></span>
+                    {% endif %}
+                    <a href="{% url 'inventory:edit_product' p.pk %}" style="margin-left: auto;">Edit in Master Inventory</a>
+                </div>
+            </div>
+        </div>
+        {% endwith %}
+    {% empty %}
+        <div class="empty">No active products yet. Add them in Master Inventory.</div>
+    {% endfor %}
+    {% endif %}
+{% endblock %}

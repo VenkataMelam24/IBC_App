@@ -11,6 +11,7 @@ from .currency import (
     get_price_input_example,
     parse_localized_price_input,
 )
+from .stock_limits import stock_limits_error
 from .models import Product, Vendor, VendorProductPrice
 
 
@@ -54,9 +55,22 @@ class ProductForm(forms.ModelForm):
             "quantity_per_pack",
             "quantity_unit",
             "display_name",
+            "stock_min",
+            "stock_reorder_point",
+            "stock_max",
             "image",
             "is_active",
         ]
+        labels = {
+            "stock_min": "Minimum stock",
+            "stock_reorder_point": "Reorder point",
+            "stock_max": "Maximum stock",
+        }
+        help_texts = {
+            "stock_min": "In packs of this product (bags, boxes...). Below this is too little.",
+            "stock_reorder_point": "Order when stock falls to this many packs.",
+            "stock_max": "Orders fill stock up to this many packs. Leave all three empty if you don't track this product.",
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -79,6 +93,9 @@ class ProductForm(forms.ModelForm):
                 "quantity_per_pack",
                 "quantity_unit",
                 "display_name",
+                "stock_min",
+                "stock_reorder_point",
+                "stock_max",
                 "image",
                 "is_active",
             ]
@@ -177,6 +194,13 @@ class ProductForm(forms.ModelForm):
                     updated_choices.append((custom_pack_type, custom_pack_type))
                     updated_choices.append(other_choice)
                     self.fields["pack_type"].choices = updated_choices
+
+        limits_error = stock_limits_error(
+            cleaned_data.get("stock_min"), cleaned_data.get("stock_reorder_point"), cleaned_data.get("stock_max")
+        )
+        if limits_error:
+            field = "stock_max" if limits_error.startswith("The maximum") else "stock_reorder_point" if limits_error.startswith("The reorder") else "stock_min"
+            self.add_error(field, limits_error)
 
         return cleaned_data
 

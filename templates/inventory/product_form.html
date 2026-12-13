@@ -159,6 +159,9 @@
             >
                 <label for="{{ field.id_for_label }}">{{ field.label }}</label>
                 {{ field }}
+                {% if field.help_text %}
+                    <small style="display: block; margin-top: 4px; color: #6b7280;">{{ field.help_text }}</small>
+                {% endif %}
                 {% if field.name == "image" and product and product.image %}
                     <img class="current-image" src="{{ product.image.url }}" alt="{{ product.display_name }}">
                 {% endif %}

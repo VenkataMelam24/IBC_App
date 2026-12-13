@@ -29,6 +29,10 @@ INVOICE_TOTAL_LABELS = {
     ),
     "invoice_grand_total": (
         "gesamtbetrag",
+        "rechnungsbetrag",
+        "endbetrag",
+        "zahlbetrag",
+        "zu zahlen",
         "grand total",
         "invoice total",
         "amount due",
@@ -130,11 +134,38 @@ def _format_decimal_for_storage(value):
     return str(_quantize_money(value))
 
 
+# Numbers in a line, without joining across spaces ("12, 10115" is a house number and a
+# postcode, not 1,210,115). Amounts with 1-2 decimals ("22,50", "1.234,56") are preferred.
+_NUMBER_TOKEN = re.compile(r"[-+]?\d[\d.,]*\d|[-+]?\d")
+_DECIMAL_AMOUNT = re.compile(r"[.,]\d{1,2}$")
+
+# Lines that carry a tax *number*, not a tax amount.
+_TAX_ID_LINE = re.compile(
+    r"ust[\s.\-]*id|steuer[\s.\-]*nr|steuernummer|tax\s*id|vat\s*(reg|no|id|number)|iban|bic\b",
+    re.IGNORECASE,
+)
+
+
 def _extract_amount_from_line(line):
-    matches = re.findall(r"[-+]?\d[\d.,\s]*\d", line or "")
+    matches = _NUMBER_TOKEN.findall(line or "")
     if not matches:
         return None
-    return _to_decimal(matches[-1])
+    decimal_matches = [match for match in matches if _DECIMAL_AMOUNT.search(match)]
+    return _to_decimal((decimal_matches or matches)[-1])
+
+
+def _line_has_label(lowered_line, labels):
+    """A label counts only at the start of a word: "ust" matches "USt 19%", not "Musterstrasse"."""
+    return any(re.search(r"(?<![a-zäöüß])" + re.escape(label), lowered_line) for label in labels)
+
+
+def _is_tax_amount_line(line):
+    lowered_line = line.lower()
+    if _TAX_ID_LINE.search(line):
+        return False
+    if _line_has_label(lowered_line, INVOICE_TOTAL_LABELS["invoice_grand_total"] + INVOICE_TOTAL_LABELS["invoice_net_total"]):
+        return False
+    return _line_has_label(lowered_line, INVOICE_TOTAL_LABELS["invoice_tax_total"])
 
 
 def _normalize_tax_rate_label(rate_value, fallback_label=None):
@@ -158,8 +189,7 @@ def _normalize_tax_rate_label(rate_value, fallback_label=None):
 def _extract_text_tax_breakdown(raw_text):
     tax_breakdown = {}
     for line in (raw_text or "").splitlines():
-        lowered_line = line.lower()
-        if not any(label in lowered_line for label in INVOICE_TOTAL_LABELS["invoice_tax_total"]):
+        if not _is_tax_amount_line(line):
             continue
 
         amount = _extract_amount_from_line(line)
@@ -190,15 +220,18 @@ def _extract_totals_from_text(raw_text):
         if amount is None:
             continue
 
-        if any(label in lowered_line for label in INVOICE_TOTAL_LABELS["invoice_grand_total"]):
+        if _TAX_ID_LINE.search(line):
+            continue
+
+        if _line_has_label(lowered_line, INVOICE_TOTAL_LABELS["invoice_grand_total"]):
             extracted_totals["invoice_grand_total"] = amount
             continue
 
-        if any(label in lowered_line for label in INVOICE_TOTAL_LABELS["invoice_net_total"]):
+        if _line_has_label(lowered_line, INVOICE_TOTAL_LABELS["invoice_net_total"]):
             extracted_totals["invoice_net_total"] = amount
             continue
 
-        if any(label in lowered_line for label in INVOICE_TOTAL_LABELS["invoice_tax_total"]):
+        if _is_tax_amount_line(line):
             saw_tax_line = True
 
     if saw_tax_line:
@@ -260,8 +293,13 @@ def _line_has_header_keywords(line):
 
 
 def _line_is_section_end(line):
-    lowered = line.lower()
-    return any(kw in lowered for kw in _ITEM_SECTION_END_KEYWORDS)
+    return _line_has_label(line.lower(), tuple(_ITEM_SECTION_END_KEYWORDS))
+
+
+# Rows under a product that only carry batch / best-before details.
+_ITEM_DETAIL_LINE = re.compile(r"^\s*(charge|ch\.-?b|lot|batch|mhd|best before|haltbar|los)\b", re.IGNORECASE)
+# A leading article number such as "KF-RI-1001" or "A12345" before the product name.
+_LEADING_ARTICLE_CODE = re.compile(r"^(?:[A-Z]{1,5}[-A-Z0-9]*\d[-A-Z0-9]*|\d{4,}[-\d]*)\s+")
 
 
 def _parse_line_items_from_text(raw_text):
@@ -294,10 +332,14 @@ def _parse_line_items_from_text(raw_text):
         if _line_is_section_end(line):
             break
 
-        if len(line) < 5:
+        if len(line) < 5 or _ITEM_DETAIL_LINE.match(line):
             continue
 
-        number_spans = list(re.finditer(r'\d+(?:[.,]\d+)*', line))
+        # A VAT-rate column ("7 %") is neither quantity nor price.
+        number_spans = [
+            span for span in re.finditer(r'\d+(?:[.,]\d+)*', line)
+            if not re.match(r"\s*%", line[span.end():])
+        ]
         if len(number_spans) < 2:
             continue
 
@@ -358,6 +400,7 @@ def _parse_line_items_from_text(raw_text):
         # Strip any leading row-index prefix (e.g. "1.", "2)", "#3 ").
         name_part = line[:name_end].strip()
         name_part = re.sub(r'^\s*#?\d+[\.\)\s:]+', '', name_part).strip()
+        name_part = _LEADING_ARTICLE_CODE.sub('', name_part).strip()
         name_part = name_part.strip('.-:,;').strip()
 
         if not name_part or len(name_part) < 2:
@@ -486,6 +529,27 @@ def _extract_text_with_ocr_space(invoice_file):
     return raw_text
 
 
+def _extract_text_with_google_vision(invoice_file):
+    """Google Cloud Vision text, or None if it fails and OCR.space can be tried instead."""
+    from .google_vision import GoogleVisionError, extract_text_with_google_vision
+
+    invoice_file.open("rb")
+    try:
+        file_content = invoice_file.read()
+    finally:
+        invoice_file.close()
+
+    try:
+        return extract_text_with_google_vision(
+            invoice_file.name, file_content, _guess_content_type(invoice_file.name)
+        )
+    except GoogleVisionError as exc:
+        if (getattr(settings, "OCR_SPACE_API_KEY", "") or "").strip():
+            logger.warning("Google Vision failed (%s); falling back to OCR.space.", exc)
+            return None
+        raise InvoiceAnalysisError(str(exc)) from exc
+
+
 def extract_invoice_data_with_ocr_space(invoice_file):
     """
     Extract structured invoice data using a two-step approach:
@@ -499,7 +563,12 @@ def extract_invoice_data_with_ocr_space(invoice_file):
     raw_text = _extract_text_with_pdfplumber(invoice_file)
     source = "pdfplumber"
 
-    # Step 2: fall back to OCR.space for scanned / image-based invoices
+    # Step 2: scanned / image invoices: Google Cloud Vision when configured, else OCR.space.
+    # If Vision fails and OCR.space is configured, OCR.space still reads the invoice.
+    if not raw_text and (getattr(settings, "GOOGLE_VISION_API_KEY", "") or "").strip():
+        raw_text = _extract_text_with_google_vision(invoice_file)
+        source = "google_vision"
+
     if not raw_text:
         raw_text = _extract_text_with_ocr_space(invoice_file)
         source = "ocr_space"

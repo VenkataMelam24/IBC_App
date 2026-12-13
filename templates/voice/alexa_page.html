@@ -1,0 +1,80 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}Alexa{% endblock %}
+{% block nav_alexa %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-title { margin: 0; font-size: 2rem; }
+    .page-subtitle { margin: 8px 0 24px; color: var(--muted); max-width: 680px; }
+    .voice-card { margin-bottom: 20px; padding: 24px; border: 1px solid var(--border); border-radius: 16px; background: var(--panel); }
+    .voice-card h2 { margin: 0 0 6px; font-size: 1.2rem; }
+    .voice-card p { margin: 0; color: var(--muted); }
+    .steps { margin: 14px 0 0; padding-left: 0; list-style: none; counter-reset: step; }
+    .steps li { position: relative; padding: 10px 0 10px 44px; border-bottom: 1px solid var(--border); counter-increment: step; }
+    .steps li:last-child { border-bottom: none; }
+    .steps li::before {
+        content: counter(step); position: absolute; left: 0; top: 8px; width: 28px; height: 28px; border-radius: 50%;
+        background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 0.9rem;
+    }
+    .pair-form { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; align-items: end; }
+    .pair-form label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 0.9rem; }
+    .pair-form input {
+        padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px; font: inherit; background: #fff;
+    }
+    .pair-form input[name=code] { width: 160px; letter-spacing: 0.3em; font-family: ui-monospace, Menlo, monospace; font-size: 1.1rem; }
+    .pair-button { padding: 12px 18px; border: none; border-radius: 10px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+    .pair-button:hover { background: var(--accent-dark); }
+    .device { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+    .device:last-child { border-bottom: none; }
+    .device small { display: block; color: var(--muted); margin-top: 2px; }
+    .unlink-button { padding: 8px 14px; border: 1px solid #fca5a5; border-radius: 10px; background: transparent; color: #b91c1c; font: inherit; cursor: pointer; }
+    .unlink-button:hover { background: #fef2f2; }
+    .say { font-style: italic; }
+</style>
+{% endblock %}
+
+{% block content %}
+    <h1 class="page-title">Alexa</h1>
+    <p class="page-subtitle">Ask IBC by voice on your Echo: prices, your cart, purchase orders and spend, or add to the cart.</p>
+
+    <section class="voice-card">
+        <h2>Connect an Alexa</h2>
+        <ol class="steps">
+            <li>Say <span class="say">&ldquo;Alexa, open {{ invocation }}&rdquo;</span>. Alexa reads out a 6-digit code.</li>
+            <li>Enter the code here and press <strong>Connect</strong>. The code works for 10 minutes.</li>
+            <li>Say <span class="say">&ldquo;Alexa, open {{ invocation }}&rdquo;</span> again and ask, for example, <span class="say">&ldquo;what's in my cart&rdquo;</span>.</li>
+        </ol>
+        <form method="post" class="pair-form">
+            {% csrf_token %}
+            <div>
+                <label for="pair-code">Code from Alexa</label>
+                <input id="pair-code" name="code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="123456" required>
+            </div>
+            <div>
+                <label for="pair-name">Name (optional)</label>
+                <input id="pair-name" name="name" maxlength="100" placeholder="Kitchen Echo">
+            </div>
+            <button type="submit" class="pair-button">Connect</button>
+        </form>
+    </section>
+
+    <section class="voice-card">
+        <h2>Your Alexa devices</h2>
+        <p>These Echo devices act as you.</p>
+        {% for device in devices %}
+            <div class="device">
+                <div>
+                    <strong>{{ device.name|default:"Alexa" }}</strong>
+                    <small>Connected {{ device.linked_at|date:"M j, Y" }}{% if device.last_used_at %} &middot; last used {{ device.last_used_at|timesince }} ago{% endif %}</small>
+                </div>
+                <form method="post" action="{% url 'voice:unlink' device.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="unlink-button">Disconnect</button>
+                </form>
+            </div>
+        {% empty %}
+            <p style="margin-top: 12px;">No Alexa is connected yet.</p>
+        {% endfor %}
+    </section>
+{% endblock %}

@@ -118,7 +118,10 @@ def build_purchase_order_pdf(purchase_order):
         ensure_space(26)
         add_text(PDF_LEFT, y_position - 8, str(index), size=11)
         add_text(120, y_position - 8, _truncate_text(item.product.display_name, 42), size=11)
-        add_text(435, y_position - 8, str(item.quantity), size=11)
+        pack = (item.product.get_pack_type_display() or "").lower()
+        if pack and item.quantity != 1:
+            pack += "s"
+        add_text(435, y_position - 8, f"{item.quantity} {pack}".strip(), size=11)
         y_position -= 24
         add_line(y_position + 8)
 

@@ -1,0 +1,133 @@
+{% extends "base_dashboard.html" %}
+
+{% block title %}MCP Server{% endblock %}
+{% block nav_connector %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-title { margin: 0; font-size: 2rem; }
+    .page-subtitle { margin: 8px 0 24px; color: var(--muted); max-width: 680px; }
+    .connector-card {
+        margin-bottom: 20px; padding: 24px; border: 1px solid var(--border);
+        border-radius: 16px; background: var(--panel);
+    }
+    .connector-card h2 { margin: 0 0 6px; font-size: 1.2rem; }
+    .connector-card p { margin: 0; color: var(--muted); }
+    .url-row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+    .url-box {
+        flex: 1 1 320px; min-width: 0; padding: 12px 14px; border: 1px solid var(--border);
+        border-radius: 10px; background: var(--bg); font-family: ui-monospace, Menlo, monospace;
+        font-size: 0.95rem; color: var(--text); overflow-x: auto; white-space: nowrap;
+    }
+    .copy-button, .disconnect-button {
+        padding: 12px 18px; border: none; border-radius: 10px; background: var(--accent);
+        color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+    }
+    .copy-button:hover { background: var(--accent-dark); }
+    .copy-button.copied { background: #15803d; }
+    .local-warning {
+        margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: var(--accent-soft);
+        color: #7c4a03; font-size: 0.92rem;
+    }
+    .steps { margin: 14px 0 0; padding-left: 0; list-style: none; counter-reset: step; }
+    .steps li {
+        position: relative; padding: 10px 0 10px 44px; border-bottom: 1px solid var(--border);
+        counter-increment: step;
+    }
+    .steps li:last-child { border-bottom: none; }
+    .steps li::before {
+        content: counter(step); position: absolute; left: 0; top: 8px; width: 28px; height: 28px;
+        border-radius: 50%; background: var(--accent); color: #fff; display: grid;
+        place-items: center; font-weight: 700; font-size: 0.9rem;
+    }
+    .steps code { padding: 2px 6px; border-radius: 6px; background: var(--bg); }
+    .can-do { margin: 12px 0 0; padding-left: 20px; color: var(--text); }
+    .can-do li { margin: 4px 0; }
+    .connection {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        padding: 14px 0; border-bottom: 1px solid var(--border);
+    }
+    .connection:last-child { border-bottom: none; }
+    .connection small { display: block; color: var(--muted); margin-top: 2px; }
+    .disconnect-button { background: transparent; color: #b91c1c; border: 1px solid #fca5a5; padding: 8px 14px; }
+    .disconnect-button:hover { background: #fef2f2; }
+    .empty { margin-top: 12px; color: var(--muted); }
+</style>
+{% endblock %}
+
+{% block content %}
+    <h1 class="page-title">MCP Server</h1>
+    <p class="page-subtitle">Connect IBC to any AI app that supports MCP connectors, then ask it about products, prices, purchase orders and spend, or let it fill your cart.</p>
+
+    <section class="connector-card">
+        <h2>MCP server URL</h2>
+        <p>Copy this and add it in your AI app as a custom (remote) MCP connector.</p>
+        <div class="url-row">
+            <div class="url-box" id="connector-url">{{ connector_url }}</div>
+            <button type="button" class="copy-button" id="copy-connector-url">Copy</button>
+        </div>
+        {% if is_local_address %}
+            <div class="local-warning">This address only works on this computer. AI apps can connect once IBC runs on its public https address (set <code>MCP_PUBLIC_BASE_URL</code>).</div>
+        {% endif %}
+    </section>
+
+    <section class="connector-card">
+        <h2>How to connect</h2>
+        <ol class="steps">
+            <li>In your AI app, open its <strong>connectors</strong> (or MCP) settings and choose to add a <strong>custom connector</strong>.</li>
+            <li>Name it <code>IBC</code> and paste the MCP server URL above.</li>
+            <li>Click <strong>Connect</strong>. Log in to IBC if asked, then press <strong>Allow</strong>.</li>
+            <li>In a chat, try: <em>&ldquo;What's in my cart?&rdquo;</em> or <em>&ldquo;Add 2 rice bags from kittu to my cart.&rdquo;</em></li>
+        </ol>
+        <p style="margin-top: 14px;">The connected app will be able to:</p>
+        <ul class="can-do">
+            <li>see products, vendors, prices, price history, purchase orders, invoice results and spend</li>
+            <li>add to your cart and create purchase orders, always asking you first</li>
+        </ul>
+    </section>
+
+    <section class="connector-card">
+        <h2>Connected apps</h2>
+        <p>AI apps that can use IBC as you.</p>
+        {% if connections %}
+            {% for app in connections %}
+                <div class="connection">
+                    <div>
+                        <strong>{{ app.name }}</strong>
+                        <small>Connected {{ app.connected_at|date:"M j, Y" }}{% if app.last_used_at %} &middot; last used {{ app.last_used_at|timesince }} ago{% endif %}</small>
+                    </div>
+                    <form method="post" action="{% url 'connector:disconnect' app.client_id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="disconnect-button">Disconnect</button>
+                    </form>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p class="empty">No app is connected yet.</p>
+        {% endif %}
+    </section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const button = document.getElementById("copy-connector-url");
+        const url = document.getElementById("connector-url").textContent.trim();
+        button.addEventListener("click", async function () {
+            try {
+                await navigator.clipboard.writeText(url);
+            } catch (error) {
+                const range = document.createRange();
+                range.selectNodeContents(document.getElementById("connector-url"));
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(range);
+                document.execCommand("copy");
+            }
+            button.textContent = "Copied";
+            button.classList.add("copied");
+            setTimeout(function () { button.textContent = "Copy"; button.classList.remove("copied"); }, 2000);
+        });
+    })();
+</script>
+{% endblock %}

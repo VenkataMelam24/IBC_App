@@ -290,7 +290,7 @@
         <div class="import-actions">
             <button class="action-button" type="submit">Make Entry</button>
             <span class="helper-text">
-                Expected columns: {{ bulk_import_headers|join:", " }}
+                Expected columns: {{ bulk_import_headers|join:", " }}. Optional (stock limits in packs): {{ bulk_import_optional_headers|join:", " }}.
             </span>
         </div>
     </form>

@@ -6,6 +6,7 @@ from django.db import transaction
 from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
+from .stock_limits import stock_limits_error
 from .currency import DECIMAL_PRECISION, DEFAULT_CURRENCY
 from .forms import ProductForm
 from .models import Product, Vendor, VendorProductPrice
@@ -22,6 +23,15 @@ REQUIRED_IMPORT_HEADERS = [
     "Price",
     "Alternative Names",
 ]
+
+# Optional: a product's stock limits, in packs. Empty cells leave existing limits unchanged.
+OPTIONAL_IMPORT_HEADERS = [
+    "Min Stock",
+    "Reorder Point",
+    "Max Stock",
+]
+LIMIT_FIELDS = {"Min Stock": "stock_min", "Reorder Point": "stock_reorder_point", "Max Stock": "stock_max"}
+
 
 class BulkImportError(Exception):
     pass
@@ -145,6 +155,7 @@ def _import_workbook_row(
     vendor_name = _clean_text(row.get("Vendor Name"))
     price_raw = row.get("Price")
     alternative_names = _split_alternative_names(row.get("Alternative Names", ""))
+    limits = {}
 
     quantity, quantity_unit = _parse_quantity_and_unit(
         quantity_raw,
@@ -167,6 +178,15 @@ def _import_workbook_row(
     price = _parse_decimal(price_raw, "Price", allow_zero=True)
     if price is None:
         errors.append("Price must be a valid number.")
+
+    for header, field in LIMIT_FIELDS.items():
+        raw_limit = _clean_text(row.get(header))
+        if raw_limit:
+            value = _parse_decimal(raw_limit, header, allow_zero=True)
+            if value is None:
+                errors.append(f"{header} must be a number of packs.")
+            else:
+                limits[field] = value
 
     canonical_pack_type = _canonicalize_pack_type(
         pack_type,
@@ -197,6 +217,13 @@ def _import_workbook_row(
                 f'Display Name "{display_name}" already belongs to another product.'
             )
 
+    if not errors and limits:
+        current = {field: getattr(product, field, None) if product else None for field in LIMIT_FIELDS.values()}
+        merged = {**current, **limits}
+        limits_error = stock_limits_error(merged["stock_min"], merged["stock_reorder_point"], merged["stock_max"])
+        if limits_error:
+            errors.append(limits_error)
+
     if errors:
         raise BulkImportError(" ".join(errors))
 
@@ -221,6 +248,7 @@ def _import_workbook_row(
                 quantity_unit=quantity_unit,
                 display_name=display_name,
                 is_active=True,
+                **limits,
             )
             product_cache[product_key] = product
             display_name_cache[display_name_key] = product
@@ -235,6 +263,11 @@ def _import_workbook_row(
             product.display_name = display_name
             product.save(update_fields=["display_name"])
             display_name_cache[display_name_key] = product
+
+        if limits and not product_created:
+            for field, value in limits.items():
+                setattr(product, field, value)
+            product.save(update_fields=[*limits, "updated_at"])
 
         if alternative_names:
             merge_product_aliases(product, alternative_names)
@@ -443,7 +476,7 @@ def _read_workbook_rows(uploaded_file):
         header_map = {}
         normalized_required_headers = {
             _normalize_header(header): header
-            for header in REQUIRED_IMPORT_HEADERS
+            for header in REQUIRED_IMPORT_HEADERS + OPTIONAL_IMPORT_HEADERS
         }
 
         for index, value in enumerate(header_values):

@@ -282,6 +282,12 @@
                         <span class="cart-badge" data-cart-nav-badge>{{ cart_item_count }}</span>
                     {% endif %}
                 </a>
+                <a href="{% url 'stock:stock_list' %}" class="{% block nav_stock %}{% endblock %}">
+                    <span class="nav-label">Stock</span>
+                    {% if stock_needs_order_count %}
+                        <span class="cart-badge" title="Products to order">{{ stock_needs_order_count }}</span>
+                    {% endif %}
+                </a>
                 <a href="{% url 'purchases:po_list' %}" class="{% block nav_po %}{% endblock %}">
                     <span class="nav-label">PO</span>
                     {% if active_purchase_order_count %}
@@ -297,6 +303,12 @@
                 <a href="{% url 'analytics:analytics_dashboard' %}" class="{% block nav_analytics %}{% endblock %}">
                     <span class="nav-label">Analytics</span>
                 </a>
+                <a href="{% url 'connector:connector_page' %}" class="{% block nav_connector %}{% endblock %}">
+                    <span class="nav-label">MCP Server</span>
+                </a>
+                <a href="{% url 'voice:alexa_page' %}" class="{% block nav_alexa %}{% endblock %}">
+                    <span class="nav-label">Alexa</span>
+                </a>
             </nav>
             <div class="sidebar-footer">
                 <p class="sidebar-note">Inventory ordering dashboard</p>
@@ -308,6 +320,12 @@
         </aside>
 
         <main class="content">
+            {% if recon.due and request.resolver_match.url_name != "recon" %}
+                <div class="recon-banner" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; padding: 12px 16px; border-radius: 12px; background: #fdf3d8; color: #7c4a03; border: 1px solid #f5d98b;">
+                    <span><strong>{% if recon.recon_time %}It's recon time.{% elif recon.recon_day %}Recon today at {{ recon.time_text }}.{% else %}Recon is still open this week.{% endif %}</strong> Count {{ recon.left }} product{{ recon.left|pluralize }} (top of the list first). You can also say &ldquo;Alexa, open i. b. c. kitchen&rdquo;, then &ldquo;start recon&rdquo;.</span>
+                    <a href="{% url 'stock:recon' %}" style="white-space: nowrap; padding: 8px 14px; border-radius: 10px; background: #6B1E2E; color: #fff; text-decoration: none; font-weight: 600;">Start recon</a>
+                </div>
+            {% endif %}
             {% if messages %}
                 <div class="messages">
                     {% for message in messages %}
