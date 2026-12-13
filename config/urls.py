@@ -26,6 +26,9 @@ urlpatterns = [
     path("cart/", include("carting.urls")),
     path("", include("purchases.urls")),
     path("", include("inventory.urls")),
+    path("", include("connector.urls")),
+    path("", include("voice.urls")),
+    path("", include("stock.urls")),
 ]
 
 if settings.DEBUG:

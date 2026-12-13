@@ -1,0 +1,33 @@
+{% extends "base_dashboard.html" %}
+{% block title %}{{ product.display_name }} stock{% endblock %}
+{% block nav_stock %}active{% endblock %}
+{% block extra_css %}{% include "stock/_styles.html" %}{% endblock %}
+
+{% block content %}
+    <p><a href="{% url 'stock:stock_list' %}">&larr; Stock</a></p>
+    <div class="page-head">
+        <div>
+            <h1 class="page-title">{{ product.display_name }}</h1>
+            <p class="page-subtitle">In stock: <strong>{{ level_text }}</strong> &middot; {{ status_label }}</p>
+        </div>
+    </div>
+    {% if movements %}
+        <table class="history">
+            <thead><tr><th>When</th><th>What</th><th>Change</th><th>Stock after</th><th>By</th><th>Note</th></tr></thead>
+            <tbody>
+            {% for row in movements %}
+                <tr>
+                    <td>{{ row.m.created_at|date:"M j, Y H:i" }}</td>
+                    <td>{{ row.m.get_kind_display }}</td>
+                    <td class="{% if row.m.quantity < 0 %}out{% else %}in{% endif %}">{% if row.m.quantity < 0 %}&minus;{% else %}+{% endif %}{{ row.qty_text }}</td>
+                    <td>{{ row.balance_text }}</td>
+                    <td>{{ row.m.created_by.email|default:row.m.created_by.username|default:"" }}</td>
+                    <td>{% if row.m.purchase_order %}{{ row.m.purchase_order.po_number }}{% else %}{{ row.m.note }}{% endif %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <div class="empty">No stock recorded yet. Count the opening stock on the Stock page.</div>
+    {% endif %}
+{% endblock %}

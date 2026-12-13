@@ -683,3 +683,36 @@ class ProductBulkImportTests(TestCase):
         self.assertContains(response, "Row 3:")
         self.assertContains(response, "Display Name is required for a new product.")
         self.assertContains(response, "Vendor Name is required.")
+
+
+class ProductStockLimitImportTests(TestCase):
+    """Optional Min Stock / Reorder Point / Max Stock columns in the Excel import."""
+
+    def workbook(self, rows):
+        from io import BytesIO
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from openpyxl import Workbook
+
+        from inventory.bulk_import import OPTIONAL_IMPORT_HEADERS, REQUIRED_IMPORT_HEADERS
+
+        book = Workbook()
+        sheet = book.active
+        sheet.append(REQUIRED_IMPORT_HEADERS + OPTIONAL_IMPORT_HEADERS)
+        for row in rows:
+            sheet.append(row)
+        buffer = BytesIO()
+        book.save(buffer)
+        return SimpleUploadedFile("products.xlsx", buffer.getvalue())
+
+    def test_limits_from_excel(self):
+        from inventory.bulk_import import import_products_from_workbook
+        from inventory.models import Product
+
+        import_products_from_workbook(self.workbook([["rice", "Rice bag 10kg", "bag", "10", "kg", "kittu", "20", "", "2", "4", "10"]]))
+        rice = Product.objects.get(display_name="Rice bag 10kg")
+        self.assertEqual((rice.stock_min, rice.stock_reorder_point, rice.stock_max), (2, 4, 10))
+        summary = import_products_from_workbook(self.workbook([["rice", "Rice bag 10kg", "bag", "10", "kg", "kittu", "20", "", "", "", "3"]]))
+        rice.refresh_from_db()
+        self.assertEqual(rice.stock_max, 10)  # max 3 is below reorder 4: row skipped, limits kept
+        self.assertTrue(str(summary))

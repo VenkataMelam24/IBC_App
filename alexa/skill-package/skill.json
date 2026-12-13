@@ -1,0 +1,104 @@
+{
+  "manifest": {
+    "publishingInformation": {
+      "locales": {
+        "en-IN": {
+          "name": "IBC Kitchen",
+          "summary": "Voice assistant for IBC procurement: prices, cart, purchase orders and spend.",
+          "description": "Managers of the Indian Biryani Company ask about vendor prices, their cart, purchase orders and spend, and add items to the cart by voice. Invoices are handled in the IBC app.",
+          "examplePhrases": [
+            "Alexa, open i. b. c. kitchen",
+            "Alexa, ask i. b. c. kitchen what's in my cart",
+            "Alexa, tell i. b. c. kitchen add two rice bags from kittu"
+          ],
+          "keywords": [
+            "IBC",
+            "kitchen",
+            "procurement"
+          ]
+        },
+        "en-GB": {
+          "name": "IBC Kitchen",
+          "summary": "Voice assistant for IBC procurement: prices, cart, purchase orders and spend.",
+          "description": "Managers of the Indian Biryani Company ask about vendor prices, their cart, purchase orders and spend, and add items to the cart by voice. Invoices are handled in the IBC app.",
+          "examplePhrases": [
+            "Alexa, open i. b. c. kitchen",
+            "Alexa, ask i. b. c. kitchen what's in my cart",
+            "Alexa, tell i. b. c. kitchen add two rice bags from kittu"
+          ],
+          "keywords": [
+            "IBC",
+            "kitchen",
+            "procurement"
+          ]
+        },
+        "en-US": {
+          "name": "IBC Kitchen",
+          "summary": "Voice assistant for IBC procurement: prices, cart, purchase orders and spend.",
+          "description": "Managers of the Indian Biryani Company ask about vendor prices, their cart, purchase orders and spend, and add items to the cart by voice. Invoices are handled in the IBC app.",
+          "examplePhrases": [
+            "Alexa, open i. b. c. kitchen",
+            "Alexa, ask i. b. c. kitchen what's in my cart",
+            "Alexa, tell i. b. c. kitchen add two rice bags from kittu"
+          ],
+          "keywords": [
+            "IBC",
+            "kitchen",
+            "procurement"
+          ]
+        }
+      },
+      "isAvailableWorldwide": false,
+      "distributionCountries": [
+        "DE",
+        "IN"
+      ],
+      "category": "BUSINESS_AND_FINANCE"
+    },
+    "apis": {
+      "custom": {
+        "endpoint": {
+          "uri": "https://YOUR-IBC-APP-ADDRESS/alexa/skill",
+          "sslCertificateType": "Wildcard"
+        }
+      }
+    },
+    "manifestVersion": "1.0",
+    "privacyAndCompliance": {
+      "allowsPurchases": false,
+      "usesPersonalInfo": false,
+      "isChildDirected": false,
+      "isExportCompliant": true,
+      "containsAds": false,
+      "locales": {
+        "en-IN": {
+          "privacyPolicyUrl": "",
+          "termsOfUseUrl": ""
+        },
+        "en-GB": {
+          "privacyPolicyUrl": "",
+          "termsOfUseUrl": ""
+        },
+        "en-US": {
+          "privacyPolicyUrl": "",
+          "termsOfUseUrl": ""
+        }
+      }
+    },
+    "permissions": [
+      {
+        "name": "alexa::devices:all:notifications:write"
+      }
+    ],
+    "events": {
+      "publications": [
+        {
+          "eventName": "AMAZON.MessageAlert.Activated"
+        }
+      ],
+      "endpoint": {
+        "uri": "https://YOUR-IBC-APP-ADDRESS/alexa/skill"
+      }
+    }
+  }
+}

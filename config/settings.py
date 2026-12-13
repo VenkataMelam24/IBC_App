@@ -55,6 +55,9 @@ INSTALLED_APPS = [
     'purchases',
     'pricing',
     'analytics',
+    'connector',
+    'voice',
+    'stock',
 ]
 
 MIDDLEWARE = [
@@ -80,6 +83,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'stock.context_processors.stock_needs_order',
             ],
         },
     },
@@ -91,18 +95,27 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.getenv('DB_NAME'),
-        'USER': os.getenv('DB_USER'),
-        'PASSWORD': os.getenv('DB_PASSWORD'),
-        'HOST': os.getenv('DB_HOST'),
-        'PORT': os.getenv('DB_PORT', '5432'),
-        'OPTIONS': {
-            'sslmode': 'require',
+_db_host = os.getenv('DB_HOST', '').strip()
+
+if _db_host:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.getenv('DB_NAME'),
+            'USER': os.getenv('DB_USER'),
+            'PASSWORD': os.getenv('DB_PASSWORD'),
+            'HOST': _db_host,
+            'PORT': os.getenv('DB_PORT', '5432'),
+            'OPTIONS': {'sslmode': 'require'},
+        }
     }
-} }
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 
 # Password validation
@@ -211,6 +224,40 @@ if not DEBUG:
 # Free tier: 500 req/day, 25k/month — get a free key at https://ocr.space/ocrapi
 OCR_SPACE_API_KEY = os.getenv('OCR_SPACE_API_KEY', '')
 
+# Google Cloud Vision OCR for scanned PDFs and photos. When set, it is used before OCR.space;
+# OCR.space stays as the fallback if Vision fails.
+GOOGLE_VISION_API_KEY = os.getenv('GOOGLE_VISION_API_KEY', '')
+
+# Claude custom connector (MCP at /mcp, OAuth sign-in). MCP_PUBLIC_BASE_URL is the public
+# https address of this app, e.g. https://ibc-app.up.railway.app (http://localhost:PORT locally).
+MCP_PUBLIC_BASE_URL = os.getenv('MCP_PUBLIC_BASE_URL', 'http://localhost:8010').rstrip('/')
+MCP_EXTRA_ALLOWED_HOSTS = [h.strip() for h in os.getenv('MCP_EXTRA_ALLOWED_HOSTS', '').split(',') if h.strip()]
+MCP_ACCESS_TOKEN_HOURS = int(os.getenv('MCP_ACCESS_TOKEN_HOURS', '8'))
+MCP_REFRESH_TOKEN_DAYS = int(os.getenv('MCP_REFRESH_TOKEN_DAYS', '30'))
+
+# Alexa voice (voice app). The brain uses Groq first (free tier) and Claude Haiku when Groq is
+# rate limited, failing or slow. ALEXA_SKILL_ID is the skill's id from the Alexa developer console.
+GROQ_API_KEY = os.getenv('GROQ_API_KEY', '')
+ANTHROPIC_API_KEY = os.getenv('ANTHROPIC_API_KEY', '')
+VOICE_GROQ_MODEL = os.getenv('VOICE_GROQ_MODEL', 'openai/gpt-oss-20b')
+VOICE_CLAUDE_MODEL = os.getenv('VOICE_CLAUDE_MODEL', 'claude-haiku-5-5')
+ALEXA_SKILL_ID = os.getenv('ALEXA_SKILL_ID', '')
+ALEXA_VERIFY_SIGNATURE = os.getenv('ALEXA_VERIFY_SIGNATURE', 'True') == 'True'
+
+# Recon (stock counts): every Monday and Friday, in this time zone.
+RECON_TIME_ZONE = os.getenv('RECON_TIME_ZONE', 'Europe/Berlin')
+RECON_ITEMS_PER_SESSION = int(os.getenv('RECON_ITEMS_PER_SESSION', '10'))
+RECON_STALE_DAYS = int(os.getenv('RECON_STALE_DAYS', '7'))
+RECON_TIME = os.getenv('RECON_TIME', '18:30')  # recon starts at this local time on Mondays and Fridays
+
+# Alexa notifications (Proactive Events API): the skill's client id / secret from the Alexa
+# developer console (Build > Permissions > Alexa Skill Messaging). Stage "development" while
+# the skill is not published, "live" after. EU accounts use api.eu.amazonalexa.com.
+ALEXA_CLIENT_ID = os.getenv('ALEXA_CLIENT_ID', '')
+ALEXA_CLIENT_SECRET = os.getenv('ALEXA_CLIENT_SECRET', '')
+ALEXA_EVENTS_STAGE = os.getenv('ALEXA_EVENTS_STAGE', 'development')
+ALEXA_API_ENDPOINT = os.getenv('ALEXA_API_ENDPOINT', 'https://api.eu.amazonalexa.com')
+
 # Email configuration
 EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
 EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com')
@@ -220,6 +267,10 @@ EMAIL_USE_SSL = os.getenv('EMAIL_USE_SSL', 'False') == 'True'
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'no-reply@ibc.local')
+# Copy of every vendor order email (IBC's own inbox). Comma-separated for several.
+PO_EMAIL_CC = [a.strip() for a in os.getenv('PO_EMAIL_CC', '').split(',') if a.strip()]
+# Local / test only: send vendor order emails here instead of to the vendor. Leave empty in production.
+PO_EMAIL_REDIRECT_TO = os.getenv('PO_EMAIL_REDIRECT_TO', '').strip()
 
 # On macOS, Python's bundled OpenSSL doesn't include CA certificates.
 # If certifi is installed, point SSL_CERT_FILE at its bundle so SMTP TLS works.

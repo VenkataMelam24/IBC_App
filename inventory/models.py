@@ -44,6 +44,10 @@ class Product(TimeStampedModel):
     display_name = models.CharField(max_length=200, unique=True)
     image = models.ImageField(upload_to="products/", blank=True, null=True)
     is_active = models.BooleanField(default=True)
+    # Stock limits, in packs of this product (stock/ reads them; they live only here).
+    stock_min = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
+    stock_reorder_point = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
+    stock_max = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
 
     class Meta:
         ordering = ["product_name", "quantity_per_pack"]

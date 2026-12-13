@@ -1,8 +1,16 @@
 from django.utils import timezone
 
 from analytics.services import sync_all_po_analytics
+from stock.services import record_po_delivery
 
 from .models import PurchaseOrder
+
+
+def finish_closed_po(purchase_order):
+    """Everything that happens once a PO is closed: analytics, then the accepted quantities
+    go into stock (once per PO)."""
+    sync_all_po_analytics(purchase_order)
+    record_po_delivery(purchase_order)
 
 
 def reset_purchase_order_invoice_state(purchase_order, delete_file=False):
@@ -66,4 +74,4 @@ def apply_validation_result(purchase_order, validation_result):
 
     purchase_order.save()
     if purchase_order.status == PurchaseOrder.STATUS_CLOSED:
-        sync_all_po_analytics(purchase_order)
+        finish_closed_po(purchase_order)

@@ -6,7 +6,7 @@
   },
   "deploy": {
     "preDeployCommand": "python manage.py migrate --noinput",
-    "startCommand": "gunicorn config.wsgi --workers 2 --timeout 120 --log-file -",
+    "startCommand": "gunicorn config.asgi:application -k uvicorn_worker.UvicornWorker --workers 2 --timeout 120 --log-file -",
     "restartPolicyType": "ON_FAILURE",
     "restartPolicyMaxRetries": 3
   }

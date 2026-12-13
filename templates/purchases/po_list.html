@@ -671,6 +671,19 @@
                     <p class="po-total">Total: {{ po.display_total_amount }}</p>
                     <div class="po-actions">
                         <a class="button-link" href="{% url 'purchases:download_po_pdf' po.id %}">Download PDF</a>
+                        <div class="po-email-status" style="font-size: 0.9rem; color: {% if po.vendor_emailed_at %}#166534{% else %}#92400e{% endif %};">
+                            {% if po.vendor_emailed_at %}
+                                Emailed to vendor {{ po.vendor_emailed_at|date:"M j, H:i" }}
+                            {% elif po.vendor_email_error %}
+                                {{ po.vendor_email_error }}
+                            {% else %}
+                                Not emailed
+                            {% endif %}
+                            <form class="inline-form" method="post" action="{% url 'purchases:resend_po_email' po.id %}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="button-link" style="padding: 4px 10px; font-size: 0.85rem;">{% if po.vendor_emailed_at %}Resend email{% else %}Email vendor{% endif %}</button>
+                            </form>
+                        </div>
 
                         <div class="invoice-controls">
                             <form class="upload-form" method="post" action="{% url 'purchases:upload_invoice' po.id %}" enctype="multipart/form-data">

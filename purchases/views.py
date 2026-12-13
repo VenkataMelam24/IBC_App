@@ -9,11 +9,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from analytics.services import sync_all_po_analytics
-from carting.models import Cart
 
+from .cart_orders import CartOrderError, create_po_from_cart
+from .emails import send_po_email
 from .forms import PurchaseOrderInvoiceForm
-from .models import PurchaseOrder, PurchaseOrderItem
+from .models import PurchaseOrder
 from .pdf import build_purchase_order_pdf
 from .presentation import prepare_purchase_orders
 from .price_updates import (
@@ -41,7 +41,7 @@ from .services import (
     analyze_purchase_order_invoice,
     classify_invoice_against_purchase_order,
 )
-from .workflows import apply_validation_result, reset_purchase_order_invoice_state
+from .workflows import apply_validation_result, finish_closed_po, reset_purchase_order_invoice_state
 
 
 @login_required
@@ -65,48 +65,29 @@ def po_list(request):
 @login_required
 @require_POST
 def create_po_from_cart_vendor(request, vendor_id):
-    cart = Cart.objects.filter(
-        user=request.user,
-        status=Cart.STATUS_OPEN,
-    ).first()
-
-    if cart is None:
-        messages.error(request, "Cart is empty.")
+    try:
+        purchase_order = create_po_from_cart(request.user, vendor_id)
+    except CartOrderError as exc:
+        messages.error(request, str(exc))
         return redirect("carting:cart_detail")
-
-    vendor_items = list(
-        cart.items.select_related("product", "vendor")
-        .filter(vendor_id=vendor_id)
-        .order_by("product__display_name")
-    )
-
-    if not vendor_items:
-        messages.error(request, "No cart items found for that vendor.")
-        return redirect("carting:cart_detail")
-
-    with transaction.atomic():
-        purchase_order = PurchaseOrder.objects.create(
-            vendor=vendor_items[0].vendor,
-            created_by=request.user,
-        )
-        PurchaseOrderItem.objects.bulk_create(
-            [
-                PurchaseOrderItem(
-                    purchase_order=purchase_order,
-                    product=item.product,
-                    quantity=item.quantity,
-                    unit_price=item.unit_price,
-                    line_total=item.unit_price * item.quantity,
-                )
-                for item in vendor_items
-            ]
-        )
-        cart.items.filter(pk__in=[item.pk for item in vendor_items]).delete()
 
     messages.success(
         request,
         f"PO {purchase_order.po_number} created for {purchase_order.vendor.name}",
     )
+    if purchase_order.vendor_emailed_at:
+        messages.success(request, f"Emailed to {purchase_order.vendor_emailed_to}.")
+    else:
+        messages.error(request, f"{purchase_order.vendor_email_error or 'The order was not emailed.'} Use Resend email on the PO.")
+    return redirect("purchases:po_list")
+
+
+@login_required
+@require_POST
+def resend_po_email(request, po_id):
+    purchase_order = get_object_or_404(PurchaseOrder.objects.select_related("vendor"), pk=po_id)
+    sent, message = send_po_email(purchase_order)
+    (messages.success if sent else messages.error)(request, message)
     return redirect("purchases:po_list")
 
 
@@ -676,7 +657,7 @@ def manual_validate_po(request, po_id):
             success_message = f"{purchase_order.po_number} was manually validated and moved to History."
 
         purchase_order.save()
-        sync_all_po_analytics(purchase_order)
+        finish_closed_po(purchase_order)
 
     messages.success(request, success_message)
     return redirect("purchases:history_list")
@@ -719,7 +700,7 @@ def close_po_manually(request, po_id):
     purchase_order.status = PurchaseOrder.STATUS_CLOSED
     purchase_order.closed_at = timezone.now()
     purchase_order.save()
-    sync_all_po_analytics(purchase_order)
+    finish_closed_po(purchase_order)
 
     messages.success(
         request,
@@ -765,7 +746,7 @@ def close_po_manually_with_prices(request, po_id):
         purchase_order.status = PurchaseOrder.STATUS_CLOSED
         purchase_order.closed_at = timezone.now()
         purchase_order.save()
-        sync_all_po_analytics(purchase_order)
+        finish_closed_po(purchase_order)
 
     messages.success(
         request,
@@ -810,7 +791,7 @@ def confirm_price_update(request, po_id):
         purchase_order.closed_at = now
         purchase_order.validated_at = now
         purchase_order.save()
-        sync_all_po_analytics(purchase_order)
+        finish_closed_po(purchase_order)
 
     messages.success(
         request,

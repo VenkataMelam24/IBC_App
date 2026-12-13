@@ -74,6 +74,9 @@ class PurchaseOrder(TimeStampedModel):
     validation_data = models.JSONField(default=dict, blank=True)
     validated_at = models.DateTimeField(blank=True, null=True)
     closed_at = models.DateTimeField(blank=True, null=True)
+    vendor_emailed_at = models.DateTimeField(blank=True, null=True)
+    vendor_emailed_to = models.CharField(max_length=255, blank=True)
+    vendor_email_error = models.CharField(max_length=255, blank=True)
 
     class Meta:
         ordering = ["-created_at", "-id"]

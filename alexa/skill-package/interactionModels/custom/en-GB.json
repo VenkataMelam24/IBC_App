@@ -1,0 +1,156 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "i. b. c. kitchen",
+      "intents": [
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NavigateHomeIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.YesIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NoIntent",
+          "samples": []
+        },
+        {
+          "name": "TalkIntent",
+          "slots": [
+            {
+              "name": "utterance",
+              "type": "CATCH_ALL"
+            }
+          ],
+          "samples": [
+            "{utterance}"
+          ]
+        }
+      ],
+      "types": [
+        {
+          "name": "CATCH_ALL",
+          "values": [
+            {
+              "name": {
+                "value": "what's in my cart"
+              }
+            },
+            {
+              "name": {
+                "value": "add two rice bags from kittu to the cart"
+              }
+            },
+            {
+              "name": {
+                "value": "add rice"
+              }
+            },
+            {
+              "name": {
+                "value": "how much does rice cost"
+              }
+            },
+            {
+              "name": {
+                "value": "what is the price of oil from kittu"
+              }
+            },
+            {
+              "name": {
+                "value": "which purchase orders are open"
+              }
+            },
+            {
+              "name": {
+                "value": "what happened with the last invoice"
+              }
+            },
+            {
+              "name": {
+                "value": "how much did we spend this month"
+              }
+            },
+            {
+              "name": {
+                "value": "which vendors do we have"
+              }
+            },
+            {
+              "name": {
+                "value": "make a purchase order for kittu"
+              }
+            },
+            {
+              "name": {
+                "value": "remove rice from the cart"
+              }
+            },
+            {
+              "name": {
+                "value": "change rice to three packs"
+              }
+            },
+            {
+              "name": {
+                "value": "did the price of onions change"
+              }
+            },
+            {
+              "name": {
+                "value": "yes"
+              }
+            },
+            {
+              "name": {
+                "value": "no"
+              }
+            },
+            {
+              "name": {
+                "value": "five"
+              }
+            },
+            {
+              "name": {
+                "value": "two packs"
+              }
+            },
+            {
+              "name": {
+                "value": "kittu"
+              }
+            },
+            {
+              "name": {
+                "value": "show me the open orders"
+              }
+            },
+            {
+              "name": {
+                "value": "what is the status of the kittu order"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -11,6 +11,7 @@ from .views import (
     history_list,
     manual_validate_po,
     po_list,
+    resend_po_email,
     upload_invoice,
     validate_invoice,
 )
@@ -25,6 +26,7 @@ urlpatterns = [
         name="create_po_from_cart_vendor",
     ),
     path("po/<int:po_id>/download/", download_po_pdf, name="download_po_pdf"),
+    path("po/<int:po_id>/email/", resend_po_email, name="resend_po_email"),
     path("po/<int:po_id>/upload-invoice/", upload_invoice, name="upload_invoice"),
     path("po/<int:po_id>/validate/", validate_invoice, name="validate_invoice"),
     path("po/<int:po_id>/manual-validate/", manual_validate_po, name="manual_validate_po"),

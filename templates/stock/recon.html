@@ -1,0 +1,63 @@
+{% extends "base_dashboard.html" %}
+{% block title %}Recon{% endblock %}
+{% block nav_stock %}active{% endblock %}
+{% block extra_css %}{% include "stock/_styles.html" %}
+<style>
+    .recon-row { display: grid; grid-template-columns: 32px 1fr auto; gap: 14px; align-items: center; padding: 14px 18px; border: 1px solid var(--border); border-radius: 14px; background: #fff; margin-bottom: 10px; }
+    .recon-num { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 0.9rem; }
+    .recon-reason { display: block; color: var(--muted); font-size: 0.88rem; margin-top: 2px; }
+    .tier-1 .recon-reason { color: #b91c1c; } .tier-2 .recon-reason { color: #92400e; }
+    .recon-progress { padding: 14px 18px; border-radius: 14px; background: var(--accent-soft); margin-bottom: 18px; }
+    .recon-progress.done { background: #dcfce7; }
+    .recon-form { display: flex; gap: 6px; align-items: center; }
+    .recon-form input { width: 90px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font: inherit; }
+    .recon-form select { padding: 8px; border: 1px solid var(--border); border-radius: 8px; font: inherit; background: #fff; }
+</style>
+{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+        <div>
+            <h1 class="page-title">Recon</h1>
+            <p class="page-subtitle">Count these when you are free, top first. Count what is really there; the app shows the difference after you save. Or say &ldquo;Alexa, open i. b. c. kitchen&rdquo; and &ldquo;start recon&rdquo;.</p>
+        </div>
+    </div>
+
+    <div class="summary">
+        <a href="{% url 'stock:stock_list' %}">All products</a>
+        <a href="{% url 'stock:stock_list' %}?show=order">To order</a>
+        <a href="{% url 'stock:recon' %}" class="active">Recon</a>
+    </div>
+
+    <div class="recon-progress{% if not status.due %} done{% endif %}">
+        {% if status.due %}
+            <strong>Recon due:</strong> count {{ status.left }} more product{{ status.left|pluralize }} this {% if status.recon_day %}recon day{% else %}week{% endif %}
+            ({{ status.counted }} counted since {{ period_start|date:"l j M" }}). Recon is every Monday and Friday at {{ status.time_text }}.
+        {% else %}
+            <strong>Recon done</strong> for this period ({{ status.counted }} counted since {{ period_start|date:"l j M" }}). Next recon: {% if period_start|date:"w" == "1" %}Friday{% else %}Monday{% endif %}.
+        {% endif %}
+    </div>
+
+    {% for item in items %}
+        {% with p=item.product %}
+        <div class="recon-row tier-{{ item.tier }}">
+            <span class="recon-num">{{ forloop.counter }}</span>
+            <div>
+                <a class="stock-name" href="{% url 'stock:history' p.pk %}">{{ p.display_name }}</a>
+                <span class="stock-pack">{{ p.get_pack_type_display }} &middot; {{ p.quantity_per_pack|floatformat:"-2" }} {{ p.quantity_unit }} each</span>
+                <span class="recon-reason">{{ item.reason }}{% if item.last_counted %} &middot; last counted {{ item.last_counted|timesince }} ago{% endif %}</span>
+            </div>
+            <form method="post" action="{% url 'stock:record' p.pk %}" class="recon-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="count">
+                <input type="hidden" name="next" value="{% url 'stock:recon' %}">
+                <input name="amount" type="number" step="0.01" min="0" placeholder="Counted" required>
+                <select name="unit">{% for value, label in item.units %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+                <button class="btn" type="submit">Save</button>
+            </form>
+        </div>
+        {% endwith %}
+    {% empty %}
+        <div class="empty">Nothing to count right now. Everything was counted recently.</div>
+    {% endfor %}
+{% endblock %}

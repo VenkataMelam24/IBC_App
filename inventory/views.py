@@ -9,7 +9,7 @@ from django.views.decorators.http import require_POST
 
 from carting.selectors import get_open_cart_quantities
 
-from .bulk_import import BulkImportError, REQUIRED_IMPORT_HEADERS, import_products_from_workbook
+from .bulk_import import BulkImportError, OPTIONAL_IMPORT_HEADERS, REQUIRED_IMPORT_HEADERS, import_products_from_workbook
 from .forms import ProductBulkImportForm, ProductForm, VendorForm, VendorProductPriceForm
 from .models import PriceHistory, Product, Vendor, VendorProductPrice
 from .product_aliases import sync_product_aliases
@@ -172,6 +172,7 @@ def _render_manage_products(request, *, import_form=None, import_summary=None):
             "import_form": import_form or ProductBulkImportForm(),
             "import_summary": import_summary,
             "bulk_import_headers": REQUIRED_IMPORT_HEADERS,
+            "bulk_import_optional_headers": OPTIONAL_IMPORT_HEADERS,
         },
     )
 
