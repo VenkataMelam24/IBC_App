@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "config/asgi.py": {
+      "maxDuration": 60
+    }
+  },
+  "crons": [
+    {
+      "path": "/cron/recon-reminders",
+      "schedule": "30 17 * * 1,5"
+    }
+  ]
+}

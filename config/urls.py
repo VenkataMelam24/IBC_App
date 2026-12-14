@@ -31,5 +31,10 @@ urlpatterns = [
     path("", include("stock.urls")),
 ]
 
-if settings.DEBUG:
+if settings.USE_VERCEL_BLOB:
+    # Private uploads (invoices) from Vercel Blob, for logged-in users only.
+    from .media_views import private_media
+
+    urlpatterns.append(path("media/<path:name>", private_media, name="private_media"))
+elif settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -140,3 +140,19 @@ def unlink(request, device_pk):
     else:
         messages.success(request, "Alexa disconnected.")
     return redirect("voice:alexa_page")
+
+
+def cron_recon_reminders(request):
+    """Vercel cron (GET, Authorization: Bearer CRON_SECRET): recon reminder on recon days."""
+    import hmac
+
+    from django.conf import settings
+    from django.http import HttpResponse, HttpResponseForbidden
+
+    from .reminders import send_recon_reminders
+
+    secret = getattr(settings, "CRON_SECRET", "")
+    given = request.headers.get("Authorization", "")
+    if not secret or not hmac.compare_digest(given, f"Bearer {secret}"):
+        return HttpResponseForbidden("Not allowed.")
+    return HttpResponse(send_recon_reminders(any_time_on_recon_day=True), content_type="text/plain")

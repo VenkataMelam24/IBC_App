@@ -177,7 +177,7 @@ class ReconTimeTests(TestCase):
         def run(when):
             out = StringIO()
             with patch("stock.recon.timezone.now", return_value=when), patch(
-                "voice.management.commands.send_recon_reminders.timezone.now", return_value=when
+                "voice.reminders.timezone.now", return_value=when
             ), patch("voice.notify.httpx.post", side_effect=Response):
                 call_command("send_recon_reminders", stdout=out)
             return out.getvalue()

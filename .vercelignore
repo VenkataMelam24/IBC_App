@@ -1,0 +1,13 @@
+venv/
+.env
+.env.*
+!.env.example
+db.sqlite3
+media/
+staticfiles/
+*.pdf
+logo.PNG
+__pycache__/
+*.pyc
+.DS_Store
+.claude/

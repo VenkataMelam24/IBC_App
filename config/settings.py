@@ -35,9 +35,22 @@ if not SECRET_KEY:
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'False') == 'True'
 
-# Comma-separated list of allowed hosts, e.g. "127.0.0.1,localhost,.railway.app"
+# Comma-separated list of allowed hosts, e.g. "127.0.0.1,localhost,inventera.example.com"
 _raw_allowed = os.getenv('ALLOWED_HOSTS', '127.0.0.1,localhost')
 ALLOWED_HOSTS = [h.strip() for h in _raw_allowed.split(',') if h.strip()]
+
+# On Vercel: allow the deployment's own addresses (set by Vercel at build and run time).
+VERCEL_HOSTS = [
+    h for h in (
+        os.getenv('VERCEL_URL', ''),
+        os.getenv('VERCEL_BRANCH_URL', ''),
+        os.getenv('VERCEL_PROJECT_PRODUCTION_URL', ''),
+    ) if h
+]
+ALLOWED_HOSTS += [h for h in VERCEL_HOSTS if h not in ALLOWED_HOSTS]
+CSRF_TRUSTED_ORIGINS = [f'https://{h}' for h in VERCEL_HOSTS] + [
+    o.strip() for o in os.getenv('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()
+]
 
 
 # Application definition
@@ -91,32 +104,24 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'config.wsgi.application'
+# Vercel (and uvicorn) run the ASGI app: Django plus the MCP server at /mcp.
+ASGI_APPLICATION = 'config.asgi.application'
 
 
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-_db_host = os.getenv('DB_HOST', '').strip()
+# DATABASE_URL (Postgres, e.g. Neon via Vercel Storage) in production; SQLite locally.
+# Serverless functions don't keep connections between requests, so conn_max_age is 0.
+import dj_database_url  # noqa: E402
 
-if _db_host:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.postgresql',
-            'NAME': os.getenv('DB_NAME'),
-            'USER': os.getenv('DB_USER'),
-            'PASSWORD': os.getenv('DB_PASSWORD'),
-            'HOST': _db_host,
-            'PORT': os.getenv('DB_PORT', '5432'),
-            'OPTIONS': {'sslmode': 'require'},
-        }
-    }
-else:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
-        }
-    }
+DATABASES = {
+    'default': dj_database_url.config(
+        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
+        conn_max_age=0,
+        conn_health_checks=True,
+    )
+}
 
 
 # Password validation
@@ -158,42 +163,20 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 
 # ── Media / file storage ───────────────────────────────────────────────────
-# When SUPABASE_S3_ACCESS_KEY_ID is set, invoices and other uploads go to
-# Supabase Storage (S3-compatible). Falls back to local disk for development.
-_supabase_ref = os.getenv('SUPABASE_REF', 'wzjgfjuggyndpexocbmt')
-SUPABASE_S3_ACCESS_KEY_ID = os.getenv('SUPABASE_S3_ACCESS_KEY_ID', '')
-SUPABASE_S3_SECRET_ACCESS_KEY = os.getenv('SUPABASE_S3_SECRET_ACCESS_KEY', '')
-
-if SUPABASE_S3_ACCESS_KEY_ID and SUPABASE_S3_SECRET_ACCESS_KEY:
-    AWS_ACCESS_KEY_ID = SUPABASE_S3_ACCESS_KEY_ID
-    AWS_SECRET_ACCESS_KEY = SUPABASE_S3_SECRET_ACCESS_KEY
-    AWS_STORAGE_BUCKET_NAME = os.getenv('SUPABASE_STORAGE_BUCKET', 'media')
-    AWS_S3_REGION_NAME = os.getenv('SUPABASE_S3_REGION', 'ap-northeast-1')
-    AWS_S3_ENDPOINT_URL = f'https://{_supabase_ref}.supabase.co/storage/v1/s3'
-    AWS_S3_FILE_OVERWRITE = False
-    AWS_DEFAULT_ACL = None
-    AWS_QUERYSTRING_AUTH = True
-    AWS_QUERYSTRING_EXPIRE = 3600
-    MEDIA_URL = f'https://{_supabase_ref}.supabase.co/storage/v1/object/sign/media/'
-    STORAGES = {
-        "default": {
-            "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
-        },
-        "staticfiles": {
-            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
-        },
-    }
-else:
-    MEDIA_URL = '/media/'
-    MEDIA_ROOT = BASE_DIR / 'media'
-    STORAGES = {
-        "default": {
-            "BACKEND": "django.core.files.storage.FileSystemStorage",
-        },
-        "staticfiles": {
-            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
-        },
-    }
+# Uploads (invoices) go to a private Vercel Blob store when one is connected (Vercel sets
+# BLOB_STORE_ID; locally a BLOB_READ_WRITE_TOKEN works too). Otherwise local disk.
+USE_VERCEL_BLOB = bool(os.getenv('BLOB_STORE_ID') or os.getenv('BLOB_READ_WRITE_TOKEN'))
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
+STORAGES = {
+    "default": {
+        "BACKEND": "config.blob_storage.VercelBlobStorage" if USE_VERCEL_BLOB
+        else "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 
 # Default primary key field type for models that don't declare it explicitly.
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
@@ -237,7 +220,10 @@ BUSINESS_NAME = os.getenv('BUSINESS_NAME', '')
 
 # Claude custom connector (MCP at /mcp, OAuth sign-in). MCP_PUBLIC_BASE_URL is the public
 # https address of this app, e.g. https://inventera.example.com (http://localhost:PORT locally).
-MCP_PUBLIC_BASE_URL = os.getenv('MCP_PUBLIC_BASE_URL', 'http://localhost:8010').rstrip('/')
+MCP_PUBLIC_BASE_URL = os.getenv(
+    'MCP_PUBLIC_BASE_URL',
+    f"https://{os.environ['VERCEL_PROJECT_PRODUCTION_URL']}" if os.getenv('VERCEL_PROJECT_PRODUCTION_URL') else 'http://localhost:8010',
+).rstrip('/')
 MCP_EXTRA_ALLOWED_HOSTS = [h.strip() for h in os.getenv('MCP_EXTRA_ALLOWED_HOSTS', '').split(',') if h.strip()]
 MCP_ACCESS_TOKEN_HOURS = int(os.getenv('MCP_ACCESS_TOKEN_HOURS', '8'))
 MCP_REFRESH_TOKEN_DAYS = int(os.getenv('MCP_REFRESH_TOKEN_DAYS', '30'))
@@ -255,6 +241,7 @@ ALEXA_VERIFY_SIGNATURE = os.getenv('ALEXA_VERIFY_SIGNATURE', 'True') == 'True'
 RECON_TIME_ZONE = os.getenv('RECON_TIME_ZONE', 'Europe/Berlin')
 RECON_ITEMS_PER_SESSION = int(os.getenv('RECON_ITEMS_PER_SESSION', '10'))
 RECON_STALE_DAYS = int(os.getenv('RECON_STALE_DAYS', '7'))
+CRON_SECRET = os.getenv('CRON_SECRET', '')  # Vercel sends it as 'Authorization: Bearer ...' on cron calls
 RECON_TIME = os.getenv('RECON_TIME', '18:30')  # recon starts at this local time on Mondays and Fridays
 
 # Alexa notifications (Proactive Events API): the skill's client id / secret from the Alexa

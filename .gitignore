@@ -21,3 +21,7 @@ staticfiles/
 
 # Claude Code session files
 .claude/
+
+# Vercel
+.env.local
+.vercel/
