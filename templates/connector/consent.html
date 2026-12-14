@@ -1,6 +1,6 @@
 {% extends "accounts/base_auth.html" %}
 
-{% block title %}Connect an app | IBC{% endblock %}
+{% block title %}Connect an app | {{ product_name }}{% endblock %}
 {% block panel_eyebrow %}MCP server{% endblock %}
 
 {% block auth_panel %}
@@ -10,7 +10,7 @@
         <form method="post" class="auth-form">
             {% csrf_token %}
             <input type="hidden" name="request" value="{{ request_id }}">
-            <p><strong>{{ client_name }}</strong> wants to use IBC as <strong>{{ request.user.email|default:request.user.username }}</strong>.</p>
+            <p><strong>{{ client_name }}</strong> wants to use Inventera as <strong>{{ request.user.email|default:request.user.username }}</strong>.</p>
             <p>{{ client_name }} will be able to:</p>
             <ul>
                 <li>see products, vendors, prices, purchase orders, invoice results and spend</li>

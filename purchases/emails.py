@@ -1,4 +1,6 @@
-"""Email a purchase order to its vendor, with a copy to IBC (settings.PO_EMAIL_CC).
+"""Email a purchase order to its vendor, with a copy to the business (settings.PO_EMAIL_CC).
+
+Vendors see the business name (settings.BUSINESS_NAME); Inventera only signs off at the bottom.
 
 The email and the attached PDF list products and quantities only: no prices, no totals.
 Sending never blocks creating the PO; the result is stored on the PO so it can be resent.
@@ -15,6 +17,10 @@ from .pdf import build_purchase_order_pdf
 log = logging.getLogger(__name__)
 
 
+def _business():
+    return settings.BUSINESS_NAME or settings.PRODUCT_NAME
+
+
 def _pack_text(item):
     product = item.product
     word = (product.get_pack_type_display() or "pack").lower()
@@ -27,7 +33,7 @@ def _body(purchase_order):
     lines = [
         f"Hello {purchase_order.vendor.name},",
         "",
-        f"Please deliver the following order for Indian Biryani Company (order {purchase_order.po_number}):",
+        f"Please deliver the following order for {_business()} (order {purchase_order.po_number}):",
         "",
     ]
     for number, item in enumerate(purchase_order.items.select_related("product").order_by("product__display_name"), start=1):
@@ -37,20 +43,22 @@ def _body(purchase_order):
         "The order is also attached as a PDF. Please quote the order number on the delivery note and invoice.",
         "",
         "Thank you,",
-        "Indian Biryani Company",
+        _business(),
     ]
+    if settings.BUSINESS_NAME:
+        lines += ["", f"-- Sent with {settings.PRODUCT_NAME}"]
     return "\n".join(lines)
 
 
 def send_po_email(purchase_order):
-    """Send the PO to the vendor (CC IBC). Returns (sent, message for the user)."""
+    """Send the PO to the vendor (CC the business). Returns (sent, message for the user)."""
     to = (purchase_order.vendor.email or "").strip()
     if not to:
         error = f"{purchase_order.vendor.name} has no email address."
         purchase_order.vendor_email_error = error
         purchase_order.save(update_fields=["vendor_email_error", "updated_at"])
         return False, error
-    subject = f"Purchase order {purchase_order.po_number} from Indian Biryani Company"
+    subject = f"Purchase order {purchase_order.po_number} from {_business()}"
     if settings.PO_EMAIL_REDIRECT_TO:  # local / test: never email a real vendor
         subject = f"[TEST, for {to}] {subject}"
         to = settings.PO_EMAIL_REDIRECT_TO

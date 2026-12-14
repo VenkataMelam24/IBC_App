@@ -51,7 +51,7 @@ def handle_alexa(payload):
     if user is None:
         spoken = " ".join(pairing_code_for(device))
         return _say(
-            "This Alexa is not connected to IBC yet. In the IBC app, open Alexa in the menu "
+            "This Alexa is not connected to Inventera yet. In Inventera, open Alexa in the menu "
             f"and enter this code: {spoken}. Again: {spoken}.",
             end=True,
         )

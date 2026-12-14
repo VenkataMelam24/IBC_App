@@ -4,24 +4,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}IBC{% endblock %}</title>
+    <title>{% block title %}{{ product_name }}{% endblock %} | {{ product_name }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Syne:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg: #F8F4EC;
+            --bg: #FAF8F3;
             --panel: #ffffff;
-            --sidebar: #6B1E2E;
-            --sidebar-active: #852438;
-            --sidebar-muted: #e8d4b8;
-            --sidebar-link: #fff8f0;
+            --sidebar: #EFEEEA;
+            --sidebar-active: #B4643C;
+            --sidebar-muted: #8A8780;
+            --sidebar-link: #2B2B28;
             --text: #111827;
             --muted: #6b7280;
-            --border: #dbe2ea;
-            --accent: #6B1E2E;
-            --accent-dark: #4e1621;
-            --accent-soft: #fdf3d8;
+            --border: #E4E2DC;
+            --accent: #B4643C;
+            --accent-dark: #8F4A29;
+            --accent-soft: #F6EBE3;
         }
 
         * {
@@ -68,7 +68,7 @@
             font-family: 'Cinzel', Georgia, serif;
             font-size: 1.7rem;
             font-weight: 700;
-            color: #ffffff;
+            color: var(--accent);
             letter-spacing: 0.08em;
             line-height: 1;
         }
@@ -78,7 +78,7 @@
             font-family: 'Cinzel', Georgia, serif;
             font-size: 0.5rem;
             font-weight: 400;
-            color: rgba(255, 248, 240, 0.6);
+            color: var(--sidebar-muted);
             letter-spacing: 0.2em;
             text-transform: uppercase;
             margin-top: 5px;
@@ -125,9 +125,13 @@
             font-family: 'Syne', sans-serif;
         }
 
-        .sidebar-nav a:hover,
+        .sidebar-nav a:hover {
+            background: #E4E2DC;
+        }
+
         .sidebar-nav a.active {
             background: var(--sidebar-active);
+            color: #FAF8F3;
         }
 
         .sidebar-note {
@@ -154,9 +158,9 @@
             justify-content: center;
             min-height: 42px;
             padding: 0 14px;
-            border: 1px solid rgba(255, 245, 247, 0.18);
+            border: 1px solid #D9D6CF;
             border-radius: 12px;
-            background: rgba(255, 255, 255, 0.08);
+            background: #FAF8F3;
             color: var(--sidebar-link);
             font: inherit;
             font-weight: 700;
@@ -165,7 +169,7 @@
 
         .sidebar-logout-button:hover,
         .sidebar-logout-button:focus-visible {
-            background: rgba(255, 255, 255, 0.14);
+            background: #FFFFFF;
             outline: none;
         }
 
@@ -222,7 +226,7 @@
 
         .message.success {
             border-color: #99f6e4;
-            background: #f0fdfa;
+            background: #2B2B28;
             color: #115e59;
         }
 
@@ -266,8 +270,8 @@
     <div class="dashboard">
         <aside class="sidebar">
             <div class="sidebar-logo">
-                <span class="sidebar-logo-mark">IBC</span>
-                <span class="sidebar-logo-name">Indian Biryani Company</span>
+                <span class="sidebar-logo-mark" style="font-size: 1.35rem; letter-spacing: 0.04em;">{{ product_name }}</span>
+                <span class="sidebar-logo-name">{{ business_name|default:product_tagline }}</span>
             </div>
             <nav class="sidebar-nav">
                 <a href="{% url 'inventory:master_inventory' %}" class="{% block nav_master_inventory %}{% endblock %}">
@@ -322,8 +326,8 @@
         <main class="content">
             {% if recon.due and request.resolver_match.url_name != "recon" %}
                 <div class="recon-banner" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; padding: 12px 16px; border-radius: 12px; background: #fdf3d8; color: #7c4a03; border: 1px solid #f5d98b;">
-                    <span><strong>{% if recon.recon_time %}It's recon time.{% elif recon.recon_day %}Recon today at {{ recon.time_text }}.{% else %}Recon is still open this week.{% endif %}</strong> Count {{ recon.left }} product{{ recon.left|pluralize }} (top of the list first). You can also say &ldquo;Alexa, open i. b. c. kitchen&rdquo;, then &ldquo;start recon&rdquo;.</span>
-                    <a href="{% url 'stock:recon' %}" style="white-space: nowrap; padding: 8px 14px; border-radius: 10px; background: #6B1E2E; color: #fff; text-decoration: none; font-weight: 600;">Start recon</a>
+                    <span><strong>{% if recon.recon_time %}It's recon time.{% elif recon.recon_day %}Recon today at {{ recon.time_text }}.{% else %}Recon is still open this week.{% endif %}</strong> Count {{ recon.left }} product{{ recon.left|pluralize }} (top of the list first). You can also say &ldquo;Alexa, open Inventera&rdquo;, then &ldquo;start recon&rdquo;.</span>
+                    <a href="{% url 'stock:recon' %}" style="white-space: nowrap; padding: 8px 14px; border-radius: 10px; background: #B4643C; color: #fff; text-decoration: none; font-weight: 600;">Start recon</a>
                 </div>
             {% endif %}
             {% if messages %}
@@ -339,8 +343,8 @@
         </main>
     </div>
     <script>
-        window.IBCDashboard = window.IBCDashboard || {};
-        window.IBCDashboard.updateCartBadge = function updateCartBadge(count) {
+        window.InventeraDashboard = window.InventeraDashboard || {};
+        window.InventeraDashboard.updateCartBadge = function updateCartBadge(count) {
             const cartLink = document.querySelector("[data-cart-nav-link]");
             if (!cartLink) {
                 return;

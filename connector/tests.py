@@ -21,7 +21,7 @@ BASE = "http://testserver"
 @override_settings(MCP_PUBLIC_BASE_URL=BASE)
 class ConnectorOAuthTests(TestCase):
     def setUp(self):
-        self.user = get_user_model().objects.create_user("chef@ibc.test", "chef@ibc.test", "pw-12345!")
+        self.user = get_user_model().objects.create_user("chef@inventera.test", "chef@inventera.test", "pw-12345!")
         self.client.force_login(self.user)
         self.oauth_client = OAuthClientInformationFull(
             client_id="claude-test", client_name="Claude", redirect_uris=["https://claude.ai/api/mcp/auth_callback"],
@@ -31,7 +31,7 @@ class ConnectorOAuthTests(TestCase):
 
     def start(self):
         params = AuthorizationParams(
-            state="s1", scopes=["ibc"], code_challenge="c" * 43,
+            state="s1", scopes=["inventera"], code_challenge="c" * 43,
             redirect_uri="https://claude.ai/api/mcp/auth_callback", redirect_uri_provided_explicitly=True,
             resource=f"{BASE}/mcp",
         )
@@ -85,7 +85,7 @@ class ConnectorOAuthTests(TestCase):
         self.assertIsNone(oauth.user_for_access_token(tokens.access_token))
 
     def test_admin_revoke_stops_token(self):
-        token = oauth._issue_tokens(self.user, "claude-test", ["ibc"], None)
+        token = oauth._issue_tokens(self.user, "claude-test", ["inventera"], None)
         ConnectorToken.objects.update(revoked_at=timezone.now())
         self.assertIsNone(oauth.user_for_access_token(token.access_token))
 
@@ -95,7 +95,7 @@ class ConnectorToolTests(TestCase):
         from . import server
 
         self.server = server
-        self.user = get_user_model().objects.create_user("chef@ibc.test", "chef@ibc.test", "pw-12345!")
+        self.user = get_user_model().objects.create_user("chef@inventera.test", "chef@inventera.test", "pw-12345!")
         vendor = Vendor.objects.create(name="kittu", email="v@example.com", whatsapp_number="1")
         product = Product.objects.create(product_name="rice", display_name="Rice bag 10kg", pack_type="bag", quantity_per_pack=Decimal("10"), quantity_unit="kg")
         VendorProductPrice.objects.create(vendor=vendor, product=product, price=Decimal("10.00"))
@@ -123,23 +123,23 @@ class ConnectorToolTests(TestCase):
             self.call("add_to_cart", product="chicken", vendor="kittu")
 
 
-@override_settings(MCP_PUBLIC_BASE_URL="https://ibc.example.com")
+@override_settings(MCP_PUBLIC_BASE_URL="https://inventera.example.com")
 class ConnectorPageTests(TestCase):
     def setUp(self):
-        self.user = get_user_model().objects.create_user("chef@ibc.test", "chef@ibc.test", "pw-12345!")
-        self.other = get_user_model().objects.create_user("other@ibc.test", "other@ibc.test", "pw-12345!")
+        self.user = get_user_model().objects.create_user("chef@inventera.test", "chef@inventera.test", "pw-12345!")
+        self.other = get_user_model().objects.create_user("other@inventera.test", "other@inventera.test", "pw-12345!")
         client_info = OAuthClientInformationFull(
             client_id="claude-ai", client_name="Claude", redirect_uris=["https://claude.ai/api/mcp/auth_callback"],
             token_endpoint_auth_method="none",
         )
         oauth._register_client(client_info)
-        self.mine = oauth._issue_tokens(self.user, "claude-ai", ["ibc"], None)
-        self.theirs = oauth._issue_tokens(self.other, "claude-ai", ["ibc"], None)
+        self.mine = oauth._issue_tokens(self.user, "claude-ai", ["inventera"], None)
+        self.theirs = oauth._issue_tokens(self.other, "claude-ai", ["inventera"], None)
         self.client.force_login(self.user)
 
     def test_page_shows_url_and_connected_apps(self):
         page = self.client.get("/connector/")
-        self.assertContains(page, "https://ibc.example.com/mcp")
+        self.assertContains(page, "https://inventera.example.com/mcp")
         self.assertNotContains(page, "only works on this computer")
         self.assertContains(page, "Disconnect")
 

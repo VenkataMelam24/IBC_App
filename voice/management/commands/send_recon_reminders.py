@@ -44,7 +44,7 @@ class Command(BaseCommand):
             self.stdout.write("No linked Alexa to notify.")
             return
         try:
-            results = send_message_alert(user_ids, sender="IBC Kitchen recon", count=1)
+            results = send_message_alert(user_ids, sender="Inventera recon", count=1)
         except NotifyError as exc:
             self.stderr.write(f"Could not send Alexa reminders: {exc}")
             return

@@ -1,6 +1,17 @@
-# IBC_App
+# Inventera
 
-IBC_App is a Django-based internal procurement and inventory management system built for Indian Biryani Company.
+**Inventera is a voice-first AI inventory agent for restaurant kitchens.** Talk to it through Alexa
+(or any AI app via its MCP server) to check stock, record what was used or counted, run the recon,
+and order from vendors.
+
+### Voice-first features
+- Live stock ledger: opening stock, deliveries from closed orders, usage, waste, counts, undo
+- Min / reorder point / max per product, low-stock order list
+- Recon every Monday and Friday at 18:30 with app + Alexa reminders
+- Vendor orders emailed automatically (copy to the business, no prices)
+- Alexa skill ("Alexa, open Inventera"): Groq brain with Claude Haiku fallback
+- MCP server at `/mcp` with OAuth login for custom connectors
+- Invoice check with Google Cloud Vision OCR
 
 It helps manage products, vendors, vendor pricing, purchase flow, analytics, and bulk product onboarding through Excel import.
 
@@ -76,7 +87,7 @@ Import logic includes:
 ## Project Structure
 
 ```bash
-IBC_App/
+inventera/
 ├── accounts/        # Authentication, login/signup, OTP-related flows
 ├── analytics/       # Dashboard analytics and charts
 ├── carting/         # Cart and product order flow

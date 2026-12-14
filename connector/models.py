@@ -48,7 +48,7 @@ class ConnectorToken(models.Model):
     client = models.ForeignKey(OAuthClient, on_delete=models.CASCADE, related_name="tokens")
     token_hash = models.CharField(max_length=64, unique=True)
     refresh_token_hash = models.CharField(max_length=64, unique=True)
-    scopes = models.CharField(max_length=255, default="ibc")
+    scopes = models.CharField(max_length=255, default="inventera")
     resource = models.TextField(blank=True, null=True)
     expires_at = models.DateTimeField()
     refresh_expires_at = models.DateTimeField()

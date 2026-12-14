@@ -1,7 +1,7 @@
 {
   "interactionModel": {
     "languageModel": {
-      "invocationName": "i. b. c. kitchen",
+      "invocationName": "inventera",
       "intents": [
         {
           "name": "AMAZON.CancelIntent",

@@ -1,4 +1,4 @@
-"""Alexa devices linked to IBC users, and the conversation of each Alexa session."""
+"""Alexa devices linked to Inventera users, and the conversation of each Alexa session."""
 
 from django.conf import settings
 from django.db import models

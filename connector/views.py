@@ -31,7 +31,7 @@ def consent(request):
             **describe_authorization(row),
             "request_id": row.id,
             "page_title": "Connect an app",
-            "page_subtitle": "Allow an AI app to use IBC as you.",
+            "page_subtitle": "Allow an AI app to use Inventera as you.",
         },
     )
 
@@ -76,5 +76,5 @@ def disconnect(request, client_id):
         revoked_at=timezone.now()
     )
     if count:
-        messages.success(request, "Disconnected. That app can no longer use IBC as you.")
+        messages.success(request, "Disconnected. That app can no longer use Inventera as you.")
     return redirect("connector:connector_page")

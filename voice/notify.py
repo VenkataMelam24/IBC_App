@@ -1,8 +1,8 @@
 """Alexa notifications through Amazon's Proactive Events API.
 
 Sends an AMAZON.MessageAlert.Activated event to an Alexa account: the Echo shows the yellow
-light and says "You have a new message from IBC Kitchen ..." when asked for notifications.
-Users must allow notifications for the skill in the Alexa app (Skills > IBC Kitchen > Settings).
+light and says "You have a new message from Inventera ..." when asked for notifications.
+Users must allow notifications for the skill in the Alexa app (Skills > Inventera > Settings).
 """
 
 import logging
@@ -46,7 +46,7 @@ def _events_url():
     return f"{base}/v1/proactiveEvents/stages/development"
 
 
-def send_message_alert(alexa_user_ids, sender="IBC Kitchen", count=1, token=None):
+def send_message_alert(alexa_user_ids, sender="Inventera", count=1, token=None):
     """Notify these Alexa accounts. Returns {user_id: "sent" | error text}."""
     token = token or _access_token()
     now = datetime.now(UTC)

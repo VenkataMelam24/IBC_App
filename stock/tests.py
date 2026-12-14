@@ -16,7 +16,7 @@ from .models import StockMovement
 
 class StockTestBase(TestCase):
     def setUp(self):
-        self.user = get_user_model().objects.create_user("chef@ibc.test", "chef@ibc.test", "pw-12345!")
+        self.user = get_user_model().objects.create_user("chef@inventera.test", "chef@inventera.test", "pw-12345!")
         self.vendor = Vendor.objects.create(name="kittu", email="orders@kittu.example", whatsapp_number="1")
         self.rice = Product.objects.create(
             product_name="rice", display_name="Rice bag 10kg", pack_type="bag", quantity_per_pack=Decimal("10"), quantity_unit="kg",
@@ -90,18 +90,18 @@ class StockTrackingTests(StockTestBase):
         self.assertRedirects(response, "/cart/", fetch_redirect_response=False)
 
 
-@override_settings(PO_EMAIL_CC=["theindianbiryanicompany@gmail.com"], PO_EMAIL_REDIRECT_TO="")
+@override_settings(PO_EMAIL_CC=["office@kitchen.test"], PO_EMAIL_REDIRECT_TO="")
 class PurchaseOrderEmailTests(StockTestBase):
     def make_po(self):
         cart = Cart.objects.create(user=self.user)
         CartItem.objects.create(cart=cart, product=self.rice, vendor=self.vendor, quantity=3, unit_price=Decimal("20.00"))
         return create_po_from_cart(self.user, self.vendor.pk)
 
-    def test_new_po_is_emailed_to_vendor_with_copy_to_ibc_and_no_prices(self):
+    def test_new_po_is_emailed_to_vendor_with_copy_to_the_business_and_no_prices(self):
         po = self.make_po()
         self.assertEqual(len(mail.outbox), 1)
         message = mail.outbox[0]
-        self.assertEqual((message.to, message.cc), (["orders@kittu.example"], ["theindianbiryanicompany@gmail.com"]))
+        self.assertEqual((message.to, message.cc), (["orders@kittu.example"], ["office@kitchen.test"]))
         self.assertIn("Rice bag 10kg: 3 bags of 10 kg", message.body)
         for price_text in ("20.00", "60.00", "eur", "€", "price", "total"):
             self.assertNotIn(price_text, message.body.lower())
@@ -125,11 +125,11 @@ class PurchaseOrderEmailTests(StockTestBase):
         self.client.post(f"/po/{po.pk}/email/")
         self.assertEqual(len(mail.outbox), 1)
 
-    @override_settings(PO_EMAIL_REDIRECT_TO="theindianbiryanicompany@gmail.com")
+    @override_settings(PO_EMAIL_REDIRECT_TO="office@kitchen.test")
     def test_local_redirect_never_emails_the_vendor(self):
         self.make_po()
         message = mail.outbox[0]
-        self.assertEqual((message.to, message.cc), (["theindianbiryanicompany@gmail.com"], []))
+        self.assertEqual((message.to, message.cc), (["office@kitchen.test"], []))
         self.assertIn("[TEST, for orders@kittu.example]", message.subject)
 
 

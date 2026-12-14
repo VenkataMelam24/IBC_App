@@ -5,7 +5,7 @@ The MCP SDK serves the OAuth endpoints (/authorize, /token, /register, /revoke a
 
 1. Claude registers itself at /register (that grants nothing).
 2. /authorize stores the request and sends the browser to /connector/consent/?request=<id>,
-   where the user logs in to IBC if needed and presses Allow.
+   where the user logs in to Inventera if needed and presses Allow.
 3. Allow creates a one-time code and sends the browser back to Claude with it.
 4. Claude trades the code (with its PKCE verifier) at /token for an access token and a
    refresh token. /mcp then runs every tool as that user.
@@ -37,9 +37,9 @@ from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 
 from .models import ConnectorToken, OAuthAuthorization, OAuthClient
 
-SCOPE = "ibc"
-ACCESS_PREFIX = "ibcapp_at_"
-REFRESH_PREFIX = "ibcapp_rt_"
+SCOPE = "inventera"
+ACCESS_PREFIX = "inventera_at_"
+REFRESH_PREFIX = "inventera_rt_"
 AUTHORIZATION_TTL = timedelta(minutes=10)  # log in and press Allow within this time
 CODE_TTL = timedelta(minutes=5)  # Claude trades the code right away
 
@@ -161,7 +161,7 @@ def _exchange_code(client, code):
         row.save(update_fields=["used_at"])
         user = _active_user(row.user_id)
         if user is None:
-            raise TokenError("invalid_grant", "this IBC account is not active")
+            raise TokenError("invalid_grant", "this Inventera account is not active")
         return _issue_tokens(user, client.client_id, code.scopes, code.resource)
 
 
@@ -194,7 +194,7 @@ def _exchange_refresh(client, refresh, scopes):
         row.save(update_fields=["revoked_at"])
         user = _active_user(row.user_id)
         if user is None:
-            raise TokenError("invalid_grant", "this IBC account is not active")
+            raise TokenError("invalid_grant", "this Inventera account is not active")
         return _issue_tokens(user, client.client_id, scopes or refresh.scopes, row.resource)
 
 
@@ -244,7 +244,7 @@ def _db(fn):
     return sync_to_async(work)
 
 
-class IbcAppOAuthProvider:
+class InventeraOAuthProvider:
     """OAuthAuthorizationServerProvider for the MCP SDK's auth routes, backed by Django models."""
 
     async def get_client(self, client_id):

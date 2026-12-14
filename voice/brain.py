@@ -31,7 +31,7 @@ MAX_TOOL_ROUNDS = 5
 MAX_HISTORY_MESSAGES = 40
 
 SYSTEM_PROMPT = (
-    "You are the voice of the IBC (Indian Biryani Company) kitchen: stock and ordering, speaking through Alexa to "
+    "You are Inventera, the voice of this kitchen: stock and ordering, speaking through Alexa to "
     "restaurant managers in Germany. Staff may mix Telugu, Hindi and English; understand them and "
     "answer in simple English.\n"
     "Everything you say is read aloud: at most two short sentences (about 30 words), no lists, no markdown, no ids, no follow-up offers unless needed. "
@@ -54,11 +54,11 @@ SYSTEM_PROMPT = (
     "Amounts always need a unit: if they say 'we have 4 rice', ask 'Four bags, or four kilos?'. "
     "When confirming, always say the number and the unit, e.g. 'Four bags of rice, forty kilos. Shall I record that?'.\n"
     "For 'anything new' or 'what's important', use get_briefing.\n"
-    "Invoices are uploaded and checked in the IBC app, not by voice."
+    "Invoices are uploaded and checked in the Inventera app, not by voice."
 )
 
 SLOW_ANSWER = "Sorry, that is taking too long. Please say it again."
-DOWN_ANSWER = "Sorry, I can't reach the brain right now. Please try again or use the IBC app."
+DOWN_ANSWER = "Sorry, I can't reach the brain right now. Please try again or use the Inventera app."
 
 _groq_cooldown_until = 0.0  # after a rate limit, skip Groq until this time (per process)
 
@@ -351,7 +351,7 @@ def _call_claude(system, messages, timeout):
     except anthropic.APIError as exc:
         raise _ProviderFailed(f"claude {exc.__class__.__name__}") from exc
     if response.stop_reason == "refusal":
-        return {"role": "assistant", "content": "Sorry, I can't help with that. Please use the IBC app."}
+        return {"role": "assistant", "content": "Sorry, I can't help with that. Please use the Inventera app."}
     text = " ".join(b.text for b in response.content if b.type == "text").strip()
     out = {"role": "assistant", "content": text}
     calls = [b for b in response.content if b.type == "tool_use"]

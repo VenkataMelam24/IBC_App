@@ -3,48 +3,48 @@
     "publishingInformation": {
       "locales": {
         "en-IN": {
-          "name": "IBC Kitchen",
-          "summary": "Voice assistant for IBC procurement: prices, cart, purchase orders and spend.",
-          "description": "Managers of the Indian Biryani Company ask about vendor prices, their cart, purchase orders and spend, and add items to the cart by voice. Invoices are handled in the IBC app.",
+          "name": "Inventera",
+          "summary": "Inventera: your kitchen's voice inventory agent. Stock, counts, recon and vendor orders by voice.",
+          "description": "Inventera is a voice-first AI inventory app for restaurants. Ask what is in stock, record what was used or counted, run the Monday and Friday recon, and add low-stock items to the order cart. Orders are emailed to vendors from the Inventera app.",
           "examplePhrases": [
-            "Alexa, open i. b. c. kitchen",
-            "Alexa, ask i. b. c. kitchen what's in my cart",
-            "Alexa, tell i. b. c. kitchen add two rice bags from kittu"
+            "Alexa, open Inventera",
+            "Alexa, ask Inventera how much rice we have",
+            "Alexa, tell Inventera we used two bags of rice"
           ],
           "keywords": [
-            "IBC",
-            "kitchen",
-            "procurement"
+            "inventory",
+            "stock",
+            "kitchen"
           ]
         },
         "en-GB": {
-          "name": "IBC Kitchen",
-          "summary": "Voice assistant for IBC procurement: prices, cart, purchase orders and spend.",
-          "description": "Managers of the Indian Biryani Company ask about vendor prices, their cart, purchase orders and spend, and add items to the cart by voice. Invoices are handled in the IBC app.",
+          "name": "Inventera",
+          "summary": "Inventera: your kitchen's voice inventory agent. Stock, counts, recon and vendor orders by voice.",
+          "description": "Inventera is a voice-first AI inventory app for restaurants. Ask what is in stock, record what was used or counted, run the Monday and Friday recon, and add low-stock items to the order cart. Orders are emailed to vendors from the Inventera app.",
           "examplePhrases": [
-            "Alexa, open i. b. c. kitchen",
-            "Alexa, ask i. b. c. kitchen what's in my cart",
-            "Alexa, tell i. b. c. kitchen add two rice bags from kittu"
+            "Alexa, open Inventera",
+            "Alexa, ask Inventera how much rice we have",
+            "Alexa, tell Inventera we used two bags of rice"
           ],
           "keywords": [
-            "IBC",
-            "kitchen",
-            "procurement"
+            "inventory",
+            "stock",
+            "kitchen"
           ]
         },
         "en-US": {
-          "name": "IBC Kitchen",
-          "summary": "Voice assistant for IBC procurement: prices, cart, purchase orders and spend.",
-          "description": "Managers of the Indian Biryani Company ask about vendor prices, their cart, purchase orders and spend, and add items to the cart by voice. Invoices are handled in the IBC app.",
+          "name": "Inventera",
+          "summary": "Inventera: your kitchen's voice inventory agent. Stock, counts, recon and vendor orders by voice.",
+          "description": "Inventera is a voice-first AI inventory app for restaurants. Ask what is in stock, record what was used or counted, run the Monday and Friday recon, and add low-stock items to the order cart. Orders are emailed to vendors from the Inventera app.",
           "examplePhrases": [
-            "Alexa, open i. b. c. kitchen",
-            "Alexa, ask i. b. c. kitchen what's in my cart",
-            "Alexa, tell i. b. c. kitchen add two rice bags from kittu"
+            "Alexa, open Inventera",
+            "Alexa, ask Inventera how much rice we have",
+            "Alexa, tell Inventera we used two bags of rice"
           ],
           "keywords": [
-            "IBC",
-            "kitchen",
-            "procurement"
+            "inventory",
+            "stock",
+            "kitchen"
           ]
         }
       },
@@ -58,7 +58,7 @@
     "apis": {
       "custom": {
         "endpoint": {
-          "uri": "https://YOUR-IBC-APP-ADDRESS/alexa/skill",
+          "uri": "https://YOUR-INVENTERA-ADDRESS/alexa/skill",
           "sslCertificateType": "Wildcard"
         }
       }
@@ -97,7 +97,7 @@
         }
       ],
       "endpoint": {
-        "uri": "https://YOUR-IBC-APP-ADDRESS/alexa/skill"
+        "uri": "https://YOUR-INVENTERA-ADDRESS/alexa/skill"
       }
     }
   }

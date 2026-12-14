@@ -57,7 +57,7 @@
 
 {% block content %}
     <h1 class="page-title">MCP Server</h1>
-    <p class="page-subtitle">Connect IBC to any AI app that supports MCP connectors, then ask it about products, prices, purchase orders and spend, or let it fill your cart.</p>
+    <p class="page-subtitle">Connect Inventera to any AI app that supports MCP connectors, then ask it about products, prices, purchase orders and spend, or let it fill your cart.</p>
 
     <section class="connector-card">
         <h2>MCP server URL</h2>
@@ -67,7 +67,7 @@
             <button type="button" class="copy-button" id="copy-connector-url">Copy</button>
         </div>
         {% if is_local_address %}
-            <div class="local-warning">This address only works on this computer. AI apps can connect once IBC runs on its public https address (set <code>MCP_PUBLIC_BASE_URL</code>).</div>
+            <div class="local-warning">This address only works on this computer. AI apps can connect once Inventera runs on its public https address (set <code>MCP_PUBLIC_BASE_URL</code>).</div>
         {% endif %}
     </section>
 
@@ -75,8 +75,8 @@
         <h2>How to connect</h2>
         <ol class="steps">
             <li>In your AI app, open its <strong>connectors</strong> (or MCP) settings and choose to add a <strong>custom connector</strong>.</li>
-            <li>Name it <code>IBC</code> and paste the MCP server URL above.</li>
-            <li>Click <strong>Connect</strong>. Log in to IBC if asked, then press <strong>Allow</strong>.</li>
+            <li>Name it <code>Inventera</code> and paste the MCP server URL above.</li>
+            <li>Click <strong>Connect</strong>. Log in to Inventera if asked, then press <strong>Allow</strong>.</li>
             <li>In a chat, try: <em>&ldquo;What's in my cart?&rdquo;</em> or <em>&ldquo;Add 2 rice bags from kittu to my cart.&rdquo;</em></li>
         </ol>
         <p style="margin-top: 14px;">The connected app will be able to:</p>
@@ -88,7 +88,7 @@
 
     <section class="connector-card">
         <h2>Connected apps</h2>
-        <p>AI apps that can use IBC as you.</p>
+        <p>AI apps that can use Inventera as you.</p>
         {% if connections %}
             {% for app in connections %}
                 <div class="connection">

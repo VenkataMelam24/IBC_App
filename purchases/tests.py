@@ -891,7 +891,7 @@ class ManualReconciliationTests(PurchaseOrderValidationTestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "application/pdf")
-        self.assertIn(b"(IBC)", response.content)
+        self.assertIn(b"(Inventera)", response.content)  # no business name set: the product name
         self.assertIn(b"(Purchase Order)", response.content)
         self.assertIn(b"(S.No)", response.content)
         self.assertIn(b"(Product)", response.content)

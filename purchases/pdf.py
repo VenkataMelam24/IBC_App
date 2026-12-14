@@ -1,5 +1,7 @@
 import re
 
+from django.conf import settings
+
 PDF_PAGE_WIDTH = 595
 PDF_PAGE_HEIGHT = 842
 PDF_LEFT = 50
@@ -81,8 +83,9 @@ def build_purchase_order_pdf(purchase_order):
         y_position = PDF_PAGE_HEIGHT - 50
 
         # Centered title block
-        ibc_label = "IBC" if not continued else "IBC (continued)"
-        add_text(_centered_x(ibc_label, 26), y_position, ibc_label, size=26)
+        business = settings.BUSINESS_NAME or settings.PRODUCT_NAME
+        header = business if not continued else f"{business} (continued)"
+        add_text(_centered_x(header, 26), y_position, header, size=26)
         y_position -= 32
 
         po_label = "Purchase Order"

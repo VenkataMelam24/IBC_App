@@ -119,15 +119,15 @@ def generate_otp_for_email(*, email, purpose):
 
 def _get_otp_email_subject(purpose):
     return {
-        EmailOTP.Purpose.SIGNUP: "Your IBC signup OTP",
-        EmailOTP.Purpose.LOGIN: "Your IBC login OTP",
-        EmailOTP.Purpose.RESET_PASSWORD: "Your IBC password reset OTP",
+        EmailOTP.Purpose.SIGNUP: "Your Inventera signup code",
+        EmailOTP.Purpose.LOGIN: "Your Inventera login code",
+        EmailOTP.Purpose.RESET_PASSWORD: "Your Inventera password reset code",
     }[purpose]
 
 
 def _build_otp_email_message(otp):
     return (
-        f"Your Indian Biryani Company OTP is {otp.code}.\n\n"
+        f"Your Inventera code is {otp.code}.\n\n"
         f"Purpose: {otp.get_purpose_display()}\n"
         f"This code expires in {get_otp_expiry_minutes()} minutes.\n"
         "If you did not request this code, you can ignore this email."
@@ -138,7 +138,7 @@ def send_otp_email(*, otp):
     return send_mail(
         subject=_get_otp_email_subject(otp.purpose),
         message=_build_otp_email_message(otp),
-        from_email=getattr(settings, "DEFAULT_FROM_EMAIL", "no-reply@ibc.local"),
+        from_email=getattr(settings, "DEFAULT_FROM_EMAIL", "no-reply@inventera.local"),
         recipient_list=[otp.email],
         fail_silently=False,
     )

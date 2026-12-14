@@ -31,7 +31,7 @@ def landing_view(request):
     if request.user.is_authenticated:
         return redirect("inventory:product_list")
     return render(request, "accounts/landing.html", {
-        "page_title": "Indian Biryani Company",
+        "page_title": "Inventera",
         "page_subtitle": "Internal procurement tool.",
     })
 
@@ -49,13 +49,13 @@ def login_view(request):
     if request.method == "POST" and form.is_valid():
         user = form.cleaned_data["user"]
         auth_login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-        messages.success(request, "Welcome back to IBC.")
+        messages.success(request, "Welcome back to Inventera.")
         return redirect(next_value or "inventory:product_list")
 
     return render(request, "accounts/login.html", {
         "form": form,
         "next_value": next_value,
-        "page_title": "Log in to IBC",
+        "page_title": "Log in to Inventera",
         "page_subtitle": "Enter your email and password to continue.",
     })
 

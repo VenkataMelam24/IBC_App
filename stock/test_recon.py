@@ -31,7 +31,7 @@ def at(movement, when):
 @override_settings(RECON_STALE_DAYS=7, RECON_ITEMS_PER_SESSION=3)
 class ReconListTests(TestCase):
     def setUp(self):
-        self.user = get_user_model().objects.create_user("chef@ibc.test", "chef@ibc.test", "pw-12345!")
+        self.user = get_user_model().objects.create_user("chef@inventera.test", "chef@inventera.test", "pw-12345!")
         self.never = product("Never counted")
         self.old = product("Counted long ago")
         self.busy = product("Used a lot")
@@ -67,7 +67,7 @@ class ReconListTests(TestCase):
 
 class ReconScreensTests(TestCase):
     def setUp(self):
-        self.user = get_user_model().objects.create_user("chef@ibc.test", "chef@ibc.test", "pw-12345!", first_name="Ravi")
+        self.user = get_user_model().objects.create_user("chef@inventera.test", "chef@inventera.test", "pw-12345!", first_name="Ravi")
         self.rice = product("Rice bag 10kg", stock_min=Decimal("2"), stock_reorder_point=Decimal("4"), stock_max=Decimal("10"))
         self.client.force_login(self.user)
 
@@ -119,7 +119,7 @@ class ReconReminderTests(TestCase):
     def test_command_notifies_linked_alexa_accounts(self):
         from voice.models import AlexaDevice
 
-        user = get_user_model().objects.create_user("chef@ibc.test", "chef@ibc.test", "pw-12345!")
+        user = get_user_model().objects.create_user("chef@inventera.test", "chef@inventera.test", "pw-12345!")
         AlexaDevice.objects.create(device_id="d1", user=user, alexa_user_id="amzn1.ask.account.A")
         AlexaDevice.objects.create(device_id="d2", user=None, alexa_user_id="amzn1.ask.account.B")  # not linked
         product("Never counted")
@@ -163,7 +163,7 @@ class ReconTimeTests(TestCase):
     def test_reminder_goes_once_after_six_thirty(self):
         from voice.models import AlexaDevice
 
-        user = get_user_model().objects.create_user("chef@ibc.test", "chef@ibc.test", "pw-12345!")
+        user = get_user_model().objects.create_user("chef@inventera.test", "chef@inventera.test", "pw-12345!")
         AlexaDevice.objects.create(device_id="d1", user=user, alexa_user_id="amzn1.ask.account.A")
         product("Never counted")
 

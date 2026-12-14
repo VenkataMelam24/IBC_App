@@ -1,4 +1,4 @@
-"""Pairing Alexa devices with IBC users (see AlexaDevice)."""
+"""Pairing Alexa devices with Inventera users (see AlexaDevice)."""
 
 import secrets
 from datetime import timedelta
@@ -9,7 +9,7 @@ from .models import AlexaDevice, AlexaPairingFailure
 
 PAIRING_TTL = timedelta(minutes=10)
 MAX_FAILED_PAIRS = 5  # per user per 15 minutes, so codes cannot be guessed
-INVOCATION = "i. b. c. kitchen"
+INVOCATION = "Inventera"
 
 
 class PairingError(Exception):

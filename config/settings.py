@@ -84,6 +84,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'stock.context_processors.stock_needs_order',
+                'accounts.context_processors.branding',
             ],
         },
     },
@@ -228,8 +229,14 @@ OCR_SPACE_API_KEY = os.getenv('OCR_SPACE_API_KEY', '')
 # OCR.space stays as the fallback if Vision fails.
 GOOGLE_VISION_API_KEY = os.getenv('GOOGLE_VISION_API_KEY', '')
 
+# Branding. The product is Inventera. BUSINESS_NAME (optional) is the business using it: shown on
+# what vendors see (order emails, PO PDFs) and in the sidebar; without it, Inventera is shown.
+PRODUCT_NAME = 'Inventera'
+PRODUCT_TAGLINE = 'Voice-first AI inventory agent'
+BUSINESS_NAME = os.getenv('BUSINESS_NAME', '')
+
 # Claude custom connector (MCP at /mcp, OAuth sign-in). MCP_PUBLIC_BASE_URL is the public
-# https address of this app, e.g. https://ibc-app.up.railway.app (http://localhost:PORT locally).
+# https address of this app, e.g. https://inventera.example.com (http://localhost:PORT locally).
 MCP_PUBLIC_BASE_URL = os.getenv('MCP_PUBLIC_BASE_URL', 'http://localhost:8010').rstrip('/')
 MCP_EXTRA_ALLOWED_HOSTS = [h.strip() for h in os.getenv('MCP_EXTRA_ALLOWED_HOSTS', '').split(',') if h.strip()]
 MCP_ACCESS_TOKEN_HOURS = int(os.getenv('MCP_ACCESS_TOKEN_HOURS', '8'))
@@ -266,8 +273,8 @@ EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True') == 'True'
 EMAIL_USE_SSL = os.getenv('EMAIL_USE_SSL', 'False') == 'True'
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
-DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'no-reply@ibc.local')
-# Copy of every vendor order email (IBC's own inbox). Comma-separated for several.
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'Inventera <no-reply@inventera.local>')
+# Copy of every vendor order email (the business's own inbox). Comma-separated for several.
 PO_EMAIL_CC = [a.strip() for a in os.getenv('PO_EMAIL_CC', '').split(',') if a.strip()]
 # Local / test only: send vendor order emails here instead of to the vendor. Leave empty in production.
 PO_EMAIL_REDIRECT_TO = os.getenv('PO_EMAIL_REDIRECT_TO', '').strip()

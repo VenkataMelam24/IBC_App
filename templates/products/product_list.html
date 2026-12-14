@@ -1,6 +1,6 @@
 {% extends "base_dashboard.html" %}
 
-{% block title %}IBC{% endblock %}
+{% block title %}Products{% endblock %}
 {% block nav_products %}active{% endblock %}
 
 {% block extra_css %}
@@ -302,8 +302,8 @@
 <div class="page-header">
     <div class="page-top">
         <div>
-            <h1 class="page-title">IBC</h1>
-            <p class="page-subtitle">Products</p>
+            <h1 class="page-title">Products</h1>
+            <p class="page-subtitle">Browse vendor prices and add to the cart.</p>
         </div>
     </div>
 
@@ -504,7 +504,7 @@
                 }
 
                 const data = await response.json();
-                window.IBCDashboard.updateCartBadge(data.cart_count);
+                window.InventeraDashboard.updateCartBadge(data.cart_count);
 
                 if (feedback) {
                     feedback.textContent = "In cart: " + data.quantity;

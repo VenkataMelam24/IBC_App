@@ -29,7 +29,7 @@ def speech(response):
 @override_settings(ALEXA_SKILL_ID=SKILL, ALEXA_VERIFY_SIGNATURE=False)
 class AlexaSkillTests(TestCase):
     def setUp(self):
-        self.user = get_user_model().objects.create_user("chef@ibc.test", "chef@ibc.test", "pw-12345!", first_name="Ravi")
+        self.user = get_user_model().objects.create_user("chef@inventera.test", "chef@inventera.test", "pw-12345!", first_name="Ravi")
 
     def post(self, payload):
         return self.client.post("/alexa/skill", data=json.dumps(payload), content_type="application/json")
@@ -42,7 +42,7 @@ class AlexaSkillTests(TestCase):
 
     def test_unknown_device_gets_code_and_pairs_on_the_alexa_page(self):
         first = speech(self.post(alexa()))
-        self.assertIn("not connected to IBC", first)
+        self.assertIn("not connected to Inventera", first)
         self.assertEqual(first, speech(self.post(alexa())))  # same code while it is valid
         self.pair()
         device = AlexaDevice.objects.get()
@@ -76,7 +76,7 @@ class AlexaSkillTests(TestCase):
         self.pair()
         device = AlexaDevice.objects.get()
         self.client.post(f"/alexa/devices/{device.pk}/unlink/")
-        self.assertIn("not connected to IBC", speech(self.post(alexa())))
+        self.assertIn("not connected to Inventera", speech(self.post(alexa())))
 
     def test_rejects_wrong_skill_and_old_requests(self):
         self.assertEqual(self.post(alexa(skill="amzn1.ask.skill.other")).status_code, 400)
@@ -90,7 +90,7 @@ class AlexaSkillTests(TestCase):
 
 class BrainTests(TestCase):
     def setUp(self):
-        self.user = get_user_model().objects.create_user("chef@ibc.test", "chef@ibc.test", "pw-12345!")
+        self.user = get_user_model().objects.create_user("chef@inventera.test", "chef@inventera.test", "pw-12345!")
 
     @override_settings(GROQ_API_KEY="g", ANTHROPIC_API_KEY="a")
     def test_groq_failure_hands_the_turn_to_claude(self):
@@ -134,7 +134,7 @@ class ConfirmationTests(TestCase):
 
         from inventory.models import Product
 
-        self.user = get_user_model().objects.create_user("chef@ibc.test", "chef@ibc.test", "pw-12345!")
+        self.user = get_user_model().objects.create_user("chef@inventera.test", "chef@inventera.test", "pw-12345!")
         self.rice = Product.objects.create(product_name="rice", display_name="Rice bag 10kg", pack_type="bag", quantity_per_pack=Decimal("10"), quantity_unit="kg")
         from stock.services import record_count
 
@@ -179,7 +179,7 @@ class SaidNumberTests(TestCase):
         from inventory.models import Product
         from stock.services import record_count, stock_level
 
-        user = get_user_model().objects.create_user("chef@ibc.test", "chef@ibc.test", "pw-12345!")
+        user = get_user_model().objects.create_user("chef@inventera.test", "chef@inventera.test", "pw-12345!")
         rice = Product.objects.create(product_name="rice", display_name="Rice bag 10kg", pack_type="bag", quantity_per_pack=Decimal("10"), quantity_unit="kg")
         record_count(rice, 3)
         result = brain.run_tool(user, "record_stock_count", {"product": "rice", "amount": 10}, confirmed=True, said_numbers=set())
@@ -196,7 +196,7 @@ class UnitGuardTests(TestCase):
         from inventory.models import Product
         from stock.services import record_count
 
-        self.user = get_user_model().objects.create_user("chef@ibc.test", "chef@ibc.test", "pw-12345!")
+        self.user = get_user_model().objects.create_user("chef@inventera.test", "chef@inventera.test", "pw-12345!")
         self.rice = Product.objects.create(product_name="rice", display_name="Rice bag 10kg", pack_type="bag", quantity_per_pack=Decimal("10"), quantity_unit="kg")
         record_count(self.rice, 3)
 

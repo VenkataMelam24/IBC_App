@@ -49,7 +49,7 @@ class Migration(migrations.Migration):
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('token_hash', models.CharField(max_length=64, unique=True)),
                 ('refresh_token_hash', models.CharField(max_length=64, unique=True)),
-                ('scopes', models.CharField(default='ibc', max_length=255)),
+                ('scopes', models.CharField(default='inventera', max_length=255)),
                 ('resource', models.TextField(blank=True, null=True)),
                 ('expires_at', models.DateTimeField()),
                 ('refresh_expires_at', models.DateTimeField()),

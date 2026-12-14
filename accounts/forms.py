@@ -19,7 +19,7 @@ class BaseStyledForm(forms.Form):
 class EmailLoginForm(BaseStyledForm):
     email = forms.EmailField(
         label="Email",
-        widget=forms.EmailInput(attrs={"placeholder": "chef@ibc.example"}),
+        widget=forms.EmailInput(attrs={"placeholder": "chef@example.com"}),
     )
     password = forms.CharField(
         label="Password",
@@ -48,7 +48,7 @@ class EmailLoginForm(BaseStyledForm):
 class SignupForm(BaseStyledForm):
     email = forms.EmailField(
         label="Email",
-        widget=forms.EmailInput(attrs={"placeholder": "owner@ibc.example"}),
+        widget=forms.EmailInput(attrs={"placeholder": "owner@example.com"}),
     )
     password = forms.CharField(
         label="Password",
@@ -105,7 +105,7 @@ class OTPVerificationForm(BaseStyledForm):
 class ForgotPasswordForm(BaseStyledForm):
     email = forms.EmailField(
         label="Email",
-        widget=forms.EmailInput(attrs={"placeholder": "owner@ibc.example"}),
+        widget=forms.EmailInput(attrs={"placeholder": "owner@example.com"}),
     )
 
     def clean_email(self):

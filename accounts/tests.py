@@ -26,15 +26,15 @@ User = get_user_model()
 class AccountsViewTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
-            username="ibc-owner",
-            email="owner@ibc.example",
+            username="kitchen-owner",
+            email="owner@inventera.test",
             password="testpass123",
         )
 
     def test_landing_page_loads(self):
         response = self.client.get(reverse("accounts:landing"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Indian Biryani Company")
+        self.assertContains(response, "Inventera")
         self.assertContains(response, "Log In")
         self.assertContains(response, "Create Account")
 
@@ -60,23 +60,23 @@ class AccountsViewTests(TestCase):
         response = self.client.post(
             reverse("accounts:signup"),
             {
-                "email": "newuser@ibc.example",
+                "email": "newuser@inventera.test",
                 "password": "strong-pass-123",
                 "confirm_password": "strong-pass-123",
             },
         )
         self.assertRedirects(response, reverse("accounts:signup_otp"))
-        created_user = User.objects.get(email="newuser@ibc.example")
+        created_user = User.objects.get(email="newuser@inventera.test")
         self.assertFalse(created_user.is_active)
         self.assertTrue(created_user.check_password("strong-pass-123"))
-        otp = EmailOTP.objects.get(email="newuser@ibc.example", purpose=EmailOTP.Purpose.SIGNUP)
+        otp = EmailOTP.objects.get(email="newuser@inventera.test", purpose=EmailOTP.Purpose.SIGNUP)
         self.assertEqual(len(otp.code), 6)
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(
             self.client.session["pending_auth_flow"],
             {
                 "purpose": "signup",
-                "email": "newuser@ibc.example",
+                "email": "newuser@inventera.test",
                 "otp_verified": False,
             },
         )
@@ -85,17 +85,17 @@ class AccountsViewTests(TestCase):
         self.client.post(
             reverse("accounts:signup"),
             {
-                "email": "newuser@ibc.example",
+                "email": "newuser@inventera.test",
                 "password": "strong-pass-123",
                 "confirm_password": "strong-pass-123",
             },
         )
-        otp = EmailOTP.objects.get(email="newuser@ibc.example", purpose=EmailOTP.Purpose.SIGNUP)
+        otp = EmailOTP.objects.get(email="newuser@inventera.test", purpose=EmailOTP.Purpose.SIGNUP)
 
         response = self.client.post(reverse("accounts:signup_otp"), {"otp": otp.code})
 
         self.assertRedirects(response, reverse("accounts:login"))
-        activated_user = User.objects.get(email="newuser@ibc.example")
+        activated_user = User.objects.get(email="newuser@inventera.test")
         otp.refresh_from_db()
         self.assertTrue(activated_user.is_active)
         self.assertTrue(otp.is_used)
@@ -105,7 +105,7 @@ class AccountsViewTests(TestCase):
         self.client.post(
             reverse("accounts:signup"),
             {
-                "email": "newuser@ibc.example",
+                "email": "newuser@inventera.test",
                 "password": "strong-pass-123",
                 "confirm_password": "strong-pass-123",
             },
@@ -114,26 +114,26 @@ class AccountsViewTests(TestCase):
         response = self.client.post(reverse("accounts:signup_otp"), {"otp": "999999"})
 
         self.assertEqual(response.status_code, 200)
-        pending_user = User.objects.get(email="newuser@ibc.example")
+        pending_user = User.objects.get(email="newuser@inventera.test")
         self.assertFalse(pending_user.is_active)
 
     def test_expired_signup_otp_does_not_activate_user(self):
         self.client.post(
             reverse("accounts:signup"),
             {
-                "email": "newuser@ibc.example",
+                "email": "newuser@inventera.test",
                 "password": "strong-pass-123",
                 "confirm_password": "strong-pass-123",
             },
         )
-        otp = EmailOTP.objects.get(email="newuser@ibc.example", purpose=EmailOTP.Purpose.SIGNUP)
+        otp = EmailOTP.objects.get(email="newuser@inventera.test", purpose=EmailOTP.Purpose.SIGNUP)
         otp.expires_at = timezone.now() - timedelta(seconds=1)
         otp.save(update_fields=["expires_at"])
 
         response = self.client.post(reverse("accounts:signup_otp"), {"otp": otp.code})
 
         self.assertEqual(response.status_code, 200)
-        pending_user = User.objects.get(email="newuser@ibc.example")
+        pending_user = User.objects.get(email="newuser@inventera.test")
         self.assertFalse(pending_user.is_active)
 
     def test_duplicate_active_email_is_rejected(self):
@@ -154,8 +154,8 @@ class AccountsViewTests(TestCase):
 
     def test_repeat_signup_reuses_existing_inactive_user(self):
         pending_user = User.objects.create_user(
-            username="pending@ibc.example",
-            email="pending@ibc.example",
+            username="pending@inventera.test",
+            email="pending@inventera.test",
             password="old-pass-123",
             is_active=False,
         )
@@ -163,19 +163,19 @@ class AccountsViewTests(TestCase):
         response = self.client.post(
             reverse("accounts:signup"),
             {
-                "email": "pending@ibc.example",
+                "email": "pending@inventera.test",
                 "password": "new-pass-123",
                 "confirm_password": "new-pass-123",
             },
         )
 
         self.assertRedirects(response, reverse("accounts:signup_otp"))
-        self.assertEqual(User.objects.filter(email="pending@ibc.example").count(), 1)
+        self.assertEqual(User.objects.filter(email="pending@inventera.test").count(), 1)
         pending_user.refresh_from_db()
         self.assertFalse(pending_user.is_active)
         self.assertTrue(pending_user.check_password("new-pass-123"))
         self.assertTrue(
-            EmailOTP.objects.filter(email="pending@ibc.example", purpose=EmailOTP.Purpose.SIGNUP).exists()
+            EmailOTP.objects.filter(email="pending@inventera.test", purpose=EmailOTP.Purpose.SIGNUP).exists()
         )
 
     def test_login_post_redirects_to_login_otp_page(self):
@@ -273,7 +273,7 @@ class AccountsViewTests(TestCase):
     def test_inactive_user_cannot_start_login_flow(self):
         inactive_user = User.objects.create_user(
             username="inactive-user",
-            email="inactive@ibc.example",
+            email="inactive@inventera.test",
             password="inactive-pass-123",
             is_active=False,
         )
@@ -331,13 +331,13 @@ class AccountsViewTests(TestCase):
         session = self.client.session
         session["pending_auth_flow"] = {
             "purpose": "signup",
-            "email": "newuser@ibc.example",
+            "email": "newuser@inventera.test",
         }
         session.save()
 
         response = self.client.get(reverse("accounts:signup_otp"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "newuser@ibc.example")
+        self.assertContains(response, "newuser@inventera.test")
         self.assertContains(response, "Verify OTP")
 
     def test_reset_password_requires_pending_reset_flow(self):
@@ -370,20 +370,20 @@ class AccountsViewTests(TestCase):
         response = self.client.post(
             reverse("accounts:signup"),
             {
-                "email": "newuser@ibc.example",
+                "email": "newuser@inventera.test",
                 "password": "strong-pass-123",
                 "confirm_password": "strong-pass-123",
             },
         )
         self.assertRedirects(response, reverse("accounts:signup_otp"))
 
-        first_otp = EmailOTP.objects.get(email="newuser@ibc.example", purpose=EmailOTP.Purpose.SIGNUP)
+        first_otp = EmailOTP.objects.get(email="newuser@inventera.test", purpose=EmailOTP.Purpose.SIGNUP)
         response = self.client.post(reverse("accounts:signup_otp"), {"resend_otp": "1"})
         self.assertRedirects(response, reverse("accounts:signup_otp"))
 
         first_otp.refresh_from_db()
         latest_otp = EmailOTP.objects.filter(
-            email="newuser@ibc.example",
+            email="newuser@inventera.test",
             purpose=EmailOTP.Purpose.SIGNUP,
         ).first()
         self.assertNotEqual(first_otp.id, latest_otp.id)
@@ -482,7 +482,7 @@ class AuthProtectionTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
             username="protected-user",
-            email="protected@ibc.example",
+            email="protected@inventera.test",
             password="testpass123",
         )
 
@@ -567,7 +567,7 @@ class AuthProtectionTests(TestCase):
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
 class OTPServiceTests(TestCase):
     def test_generate_otp_creates_6_digit_code_with_expiry(self):
-        otp = generate_otp_for_email(email="chef@ibc.example", purpose=EmailOTP.Purpose.SIGNUP)
+        otp = generate_otp_for_email(email="chef@inventera.test", purpose=EmailOTP.Purpose.SIGNUP)
         self.assertEqual(len(otp.code), 6)
         self.assertTrue(otp.code.isdigit())
         self.assertFalse(otp.is_used)
@@ -578,8 +578,8 @@ class OTPServiceTests(TestCase):
         )
 
     def test_generate_otp_invalidates_older_unused_codes(self):
-        older = generate_otp_for_email(email="chef@ibc.example", purpose=EmailOTP.Purpose.SIGNUP)
-        newer = generate_otp_for_email(email="chef@ibc.example", purpose=EmailOTP.Purpose.SIGNUP)
+        older = generate_otp_for_email(email="chef@inventera.test", purpose=EmailOTP.Purpose.SIGNUP)
+        newer = generate_otp_for_email(email="chef@inventera.test", purpose=EmailOTP.Purpose.SIGNUP)
 
         older.refresh_from_db()
         self.assertNotEqual(older.id, newer.id)
@@ -587,15 +587,15 @@ class OTPServiceTests(TestCase):
         self.assertFalse(newer.is_expired)
 
     def test_invalidate_existing_otps_expires_active_codes(self):
-        otp = generate_otp_for_email(email="chef@ibc.example", purpose=EmailOTP.Purpose.LOGIN)
-        invalidate_existing_otps(email="chef@ibc.example", purpose=EmailOTP.Purpose.LOGIN)
+        otp = generate_otp_for_email(email="chef@inventera.test", purpose=EmailOTP.Purpose.LOGIN)
+        invalidate_existing_otps(email="chef@inventera.test", purpose=EmailOTP.Purpose.LOGIN)
 
         otp.refresh_from_db()
         self.assertTrue(otp.is_expired)
 
     def test_resend_otp_creates_new_code_and_sends_email(self):
-        first_otp = generate_otp_for_email(email="chef@ibc.example", purpose=EmailOTP.Purpose.LOGIN)
-        resent_otp = resend_otp(email="chef@ibc.example", purpose=EmailOTP.Purpose.LOGIN)
+        first_otp = generate_otp_for_email(email="chef@inventera.test", purpose=EmailOTP.Purpose.LOGIN)
+        resent_otp = resend_otp(email="chef@inventera.test", purpose=EmailOTP.Purpose.LOGIN)
 
         first_otp.refresh_from_db()
         self.assertNotEqual(first_otp.id, resent_otp.id)
@@ -604,15 +604,15 @@ class OTPServiceTests(TestCase):
         self.assertIn(resent_otp.code, mail.outbox[0].body)
 
     def test_verify_otp_succeeds_once(self):
-        otp = generate_otp_for_email(email="chef@ibc.example", purpose=EmailOTP.Purpose.LOGIN)
+        otp = generate_otp_for_email(email="chef@inventera.test", purpose=EmailOTP.Purpose.LOGIN)
 
         first_attempt = verify_otp(
-            email="chef@ibc.example",
+            email="chef@inventera.test",
             purpose=EmailOTP.Purpose.LOGIN,
             code=otp.code,
         )
         second_attempt = verify_otp(
-            email="chef@ibc.example",
+            email="chef@inventera.test",
             purpose=EmailOTP.Purpose.LOGIN,
             code=otp.code,
         )
@@ -626,12 +626,12 @@ class OTPServiceTests(TestCase):
         self.assertEqual(second_attempt.reason, "missing")
 
     def test_verify_otp_fails_for_expired_code(self):
-        otp = generate_otp_for_email(email="chef@ibc.example", purpose=EmailOTP.Purpose.LOGIN)
+        otp = generate_otp_for_email(email="chef@inventera.test", purpose=EmailOTP.Purpose.LOGIN)
         otp.expires_at = timezone.now() - timedelta(seconds=1)
         otp.save(update_fields=["expires_at"])
 
         result = verify_otp(
-            email="chef@ibc.example",
+            email="chef@inventera.test",
             purpose=EmailOTP.Purpose.LOGIN,
             code=otp.code,
         )
@@ -640,10 +640,10 @@ class OTPServiceTests(TestCase):
         self.assertEqual(result.reason, "expired")
 
     def test_verify_otp_fails_for_invalid_code_and_tracks_attempts(self):
-        otp = generate_otp_for_email(email="chef@ibc.example", purpose=EmailOTP.Purpose.LOGIN)
+        otp = generate_otp_for_email(email="chef@inventera.test", purpose=EmailOTP.Purpose.LOGIN)
 
         result = verify_otp(
-            email="chef@ibc.example",
+            email="chef@inventera.test",
             purpose=EmailOTP.Purpose.LOGIN,
             code="999999",
         )
@@ -657,7 +657,7 @@ class OTPServiceTests(TestCase):
     def test_reset_user_password_updates_hashed_password(self):
         user = User.objects.create_user(
             username="reset-user",
-            email="reset@ibc.example",
+            email="reset@inventera.test",
             password="old-pass-123",
         )
 
@@ -669,11 +669,11 @@ class OTPServiceTests(TestCase):
 
     def test_otp_locked_after_max_attempts(self):
         """After MAX_OTP_ATTEMPTS wrong guesses the OTP becomes locked."""
-        otp = generate_otp_for_email(email="brute@ibc.example", purpose=EmailOTP.Purpose.LOGIN)
+        otp = generate_otp_for_email(email="brute@inventera.test", purpose=EmailOTP.Purpose.LOGIN)
 
         for _ in range(MAX_OTP_ATTEMPTS):
             result = verify_otp(
-                email="brute@ibc.example",
+                email="brute@inventera.test",
                 purpose=EmailOTP.Purpose.LOGIN,
                 code="000000",
             )
@@ -684,7 +684,7 @@ class OTPServiceTests(TestCase):
 
         # Correct code still rejected because it is now locked.
         locked_result = verify_otp(
-            email="brute@ibc.example",
+            email="brute@inventera.test",
             purpose=EmailOTP.Purpose.LOGIN,
             code=otp.code,
         )
@@ -698,10 +698,10 @@ class OTPServiceTests(TestCase):
     def test_otp_rate_limit_raises_after_exceeding_max_requests(self):
         """Generating more than OTP_RATE_LIMIT_MAX codes within the window raises OTPRateLimitError."""
         for _ in range(OTP_RATE_LIMIT_MAX):
-            generate_otp_for_email(email="flood@ibc.example", purpose=EmailOTP.Purpose.LOGIN)
+            generate_otp_for_email(email="flood@inventera.test", purpose=EmailOTP.Purpose.LOGIN)
 
         with self.assertRaises(OTPRateLimitError):
-            generate_otp_for_email(email="flood@ibc.example", purpose=EmailOTP.Purpose.LOGIN)
+            generate_otp_for_email(email="flood@inventera.test", purpose=EmailOTP.Purpose.LOGIN)
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
 class PasswordStrengthTests(TestCase):
@@ -711,34 +711,34 @@ class PasswordStrengthTests(TestCase):
         response = self.client.post(
             reverse("accounts:signup"),
             {
-                "email": "newuser@ibc.example",
+                "email": "newuser@inventera.test",
                 "password": "abc",
                 "confirm_password": "abc",
             },
         )
         self.assertEqual(response.status_code, 200)
         # Short password should be rejected; no user or OTP created.
-        self.assertFalse(User.objects.filter(email="newuser@ibc.example").exists())
+        self.assertFalse(User.objects.filter(email="newuser@inventera.test").exists())
         self.assertFalse(
-            EmailOTP.objects.filter(email="newuser@ibc.example").exists()
+            EmailOTP.objects.filter(email="newuser@inventera.test").exists()
         )
 
     def test_signup_rejects_entirely_numeric_password(self):
         response = self.client.post(
             reverse("accounts:signup"),
             {
-                "email": "numuser@ibc.example",
+                "email": "numuser@inventera.test",
                 "password": "12345678",
                 "confirm_password": "12345678",
             },
         )
         self.assertEqual(response.status_code, 200)
-        self.assertFalse(User.objects.filter(email="numuser@ibc.example").exists())
+        self.assertFalse(User.objects.filter(email="numuser@inventera.test").exists())
 
     def test_reset_password_rejects_too_short_password(self):
         user = User.objects.create_user(
-            username="pwdreset@ibc.example",
-            email="pwdreset@ibc.example",
+            username="pwdreset@inventera.test",
+            email="pwdreset@inventera.test",
             password="original-pass-456",
         )
 
@@ -765,7 +765,7 @@ class InvoiceUploadSecurityTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
             username="upload-user",
-            email="upload@ibc.example",
+            email="upload@inventera.test",
             password="testpass123",
         )
         self.client.force_login(self.user)

@@ -323,7 +323,7 @@
                 const vendorCard = document.querySelector('[data-vendor-card][data-vendor-id="' + data.vendor_id + '"]');
                 const grandTotal = document.querySelector("[data-cart-grand-total-value]");
 
-                window.IBCDashboard.updateCartBadge(data.cart_count);
+                window.InventeraDashboard.updateCartBadge(data.cart_count);
 
                 if (data.removed && row) {
                     row.remove();

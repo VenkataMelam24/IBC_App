@@ -46,7 +46,7 @@ def create_po_from_cart(user, vendor_id):
         )
         cart.items.filter(pk__in=[item.pk for item in vendor_items]).delete()
 
-    # Email the vendor (copy to IBC) right away; a failed email keeps the PO and can be resent.
+    # Email the vendor (copy to the business) right away; a failed email keeps the PO and can be resent.
     from .emails import send_po_email
 
     send_po_email(purchase_order)

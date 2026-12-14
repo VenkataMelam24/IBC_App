@@ -1,6 +1,6 @@
-"""MCP server for the Claude custom connector: IBC procurement tools at /mcp.
+"""MCP server for custom connectors (Claude and other AI apps): Inventera tools at /mcp.
 
-Every tool runs as the IBC user who signed in through the connector's OAuth login
+Every tool runs as the Inventera user who signed in through the connector's OAuth login
 (connector/oauth.py). Tools that change data (cart, purchase orders) tell Claude to
 confirm with the user first.
 """
@@ -34,20 +34,20 @@ from purchases.cart_orders import CartOrderError, create_po_from_cart
 from purchases.models import PurchaseOrder
 from stock import services as stock
 
-from .oauth import REGISTRATION_OPTIONS, REVOCATION_OPTIONS, SCOPE, IbcAppOAuthProvider, public_base_url, resource_url, user_for_access_token
+from .oauth import REGISTRATION_OPTIONS, REVOCATION_OPTIONS, SCOPE, InventeraOAuthProvider, public_base_url, resource_url, user_for_access_token
 
 INSTRUCTIONS = (
-    "Tools for IBC procurement and stock (Indian Biryani Company): products, vendors, vendor prices, "
+    "Tools for Inventera, a voice-first inventory app: products, vendors, vendor prices, "
     "live stock, the cart, purchase orders, invoice check results, price history and spend. "
     "Stock is in packs of each product; amounts can also be given in the product's own unit (e.g. kg). "
-    "You act as the signed-in IBC user. Products and vendors can be given by name or id; "
+    "You act as the signed-in Inventera user. Products and vendors can be given by name or id; "
     "if a name matches several, ask the user which one. "
     "Before add_to_cart, set_cart_quantity, create_purchase_order, record_stock_used, "
     "record_stock_count or order_low_stock, tell the user exactly what will change and get a yes. "
     "Creating a purchase order emails it to the vendor at once. "
     "Recon means counting stock, every Monday and Friday: use get_recon_items and record_stock_count. "
     "A wrong stock entry is cancelled with undo_last_stock_change. "
-    "Invoices are uploaded and checked in the IBC app, not through these tools."
+    "Invoices are uploaded and checked in the Inventera app, not through these tools."
 )
 
 
@@ -63,9 +63,9 @@ def _allowed_hosts():
 
 
 mcp = FastMCP(
-    name="IBC Procurement",
+    name="Inventera",
     instructions=INSTRUCTIONS,
-    auth_server_provider=IbcAppOAuthProvider(),
+    auth_server_provider=InventeraOAuthProvider(),
     auth=AuthSettings(
         issuer_url=AnyHttpUrl(public_base_url()),
         resource_server_url=AnyHttpUrl(resource_url()),
@@ -112,7 +112,7 @@ def _current_user():
     access = get_access_token()
     user = user_for_access_token(access.token) if access else None
     if user is None:
-        raise ToolError("Not signed in to IBC. Reconnect the IBC connector in Claude.")
+        raise ToolError("Not signed in to Inventera. Reconnect the Inventera connector in your AI app.")
     return user
 
 
@@ -388,7 +388,7 @@ def create_purchase_order(vendor: str) -> dict:
     """Create a purchase order from the cart lines for one vendor (those lines leave the cart).
     Only lines already in the cart become the order: call get_cart first, and if the cart has
     nothing from that vendor, say so instead of asking to confirm. Show the user the lines and
-    total and get a yes first. The PO is then in the IBC app's PO
+    total and get a yes first. The PO is then in Inventera's PO
     list, where it can be downloaded as PDF and its invoice uploaded."""
     user = _current_user()
     found_vendor = _find_vendor(vendor)

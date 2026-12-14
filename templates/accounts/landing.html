@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Indian Biryani Company | Procurement</title>
+    <title>Inventera | Voice-first AI inventory agent</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
@@ -11,16 +11,16 @@
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
         :root {
-            --brand:      #5c1228;
-            --brand-dark: #3d0a18;
-            --brand-mid:  #7a1a36;
-            --amber:      #c2410c;
+            --brand:        #B4643C;
+            --brand-dark:   #8F4A29;
+            --brand-mid:    #9E5532;
+            --amber:      #B4643C;
             --fg:         #111827;
             --fg-muted:   #6b7280;
             --fg-faint:   #9ca3af;
-            --bg:         #f9fafb;
+            --bg:         #FAF8F3;
             --surface:    #ffffff;
-            --border:     #e5e7eb;
+            --border:     #E4E2DC;
             --radius:     8px;
             --radius-md:  12px;
             --danger:     #dc2626;
@@ -52,11 +52,11 @@
         .brand-rail {
             position: relative;
             overflow: hidden;
-            background: linear-gradient(155deg, var(--brand-dark) 0%, var(--brand) 55%, var(--brand-mid) 100%);
+            background: #EFEEEA;
             display: flex;
             flex-direction: column;
             padding: 48px 44px;
-            color: #fff;
+            color: #2B2B28;
         }
 
         .brand-rail::before {
@@ -64,7 +64,7 @@
             position: absolute;
             width: 400px; height: 400px;
             border-radius: 50%;
-            background: rgba(255,255,255,0.035);
+            background: rgba(43,43,40,0.035);
             bottom: -130px; right: -100px;
             pointer-events: none;
         }
@@ -73,7 +73,7 @@
             position: absolute;
             width: 220px; height: 220px;
             border-radius: 50%;
-            border: 1px solid rgba(255,255,255,0.07);
+            border: 1px solid rgba(43,43,40,0.07);
             top: 100px; right: 20px;
             pointer-events: none;
         }
@@ -82,15 +82,16 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 50px; height: 50px;
+            height: 50px;
+            padding: 0 18px;
             border-radius: 13px;
-            background: rgba(255,255,255,0.1);
-            border: 1px solid rgba(255,255,255,0.18);
+            background: rgba(43,43,40,0.1);
+            border: 1px solid rgba(43,43,40,0.18);
             font-family: 'Playfair Display', Georgia, serif;
             font-size: 17px;
             font-weight: 900;
             letter-spacing: 0.05em;
-            color: #fff;
+            color: #2B2B28;
             margin-bottom: 52px;
             flex-shrink: 0;
             position: relative; z-index: 1;
@@ -110,13 +111,13 @@
             font-weight: 900;
             line-height: 1.18;
             letter-spacing: -0.025em;
-            color: #fff;
+            color: #2B2B28;
             margin-bottom: 14px;
         }
 
         .brand-tagline {
             font-size: 14px;
-            color: rgba(255,255,255,0.6);
+            color: rgba(43,43,40,0.6);
             line-height: 1.65;
             margin-bottom: 42px;
         }
@@ -133,7 +134,7 @@
             align-items: center;
             gap: 11px;
             font-size: 13.5px;
-            color: rgba(255,255,255,0.78);
+            color: rgba(43,43,40,0.78);
             font-weight: 500;
         }
 
@@ -141,8 +142,8 @@
             flex-shrink: 0;
             width: 19px; height: 19px;
             border-radius: 50%;
-            background: rgba(255,255,255,0.1);
-            border: 1px solid rgba(255,255,255,0.18);
+            background: var(--brand);
+            border: none;
             display: flex; align-items: center; justify-content: center;
         }
 
@@ -150,7 +151,7 @@
             margin-top: auto;
             padding-top: 44px;
             font-size: 12px;
-            color: rgba(255,255,255,0.3);
+            color: rgba(43,43,40,0.3);
             position: relative; z-index: 1;
         }
 
@@ -273,13 +274,13 @@
             background: var(--brand);
             color: #fff;
             border: none;
-            box-shadow: 0 1px 3px rgba(92,18,40,.3), 0 4px 12px rgba(92,18,40,.14);
+            box-shadow: 0 1px 3px rgba(180,100,60,.3), 0 4px 12px rgba(180,100,60,.14);
         }
 
         .btn-primary:hover {
             background: var(--brand-dark);
             transform: translateY(-1px);
-            box-shadow: 0 2px 6px rgba(92,18,40,.35), 0 8px 20px rgba(92,18,40,.2);
+            box-shadow: 0 2px 6px rgba(180,100,60,.35), 0 8px 20px rgba(180,100,60,.2);
             color: #fff;
             text-decoration: none;
         }
@@ -322,41 +323,41 @@
 
         <!-- Brand Rail -->
         <aside class="brand-rail">
-            <div class="brand-mark">IBC</div>
+            <div class="brand-mark" style="font-size: 22px;">Inventera</div>
             <div class="brand-copy">
-                <h2 class="brand-company">Indian Biryani<br>Company</h2>
+                <h2 class="brand-company">Voice-first<br>AI inventory agent</h2>
                 <p class="brand-tagline">
-                    Smart procurement for every kitchen — manage vendors,
-                    purchase orders, and invoices all in one place.
+                    Just say it. Inventera keeps your kitchen stock, counts and
+                    vendor orders up to date: by voice, with AI.
                 </p>
                 <ul class="brand-features">
                     <li>
                         <span class="feature-check">
                             <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.5 4.5-4.5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         </span>
-                        Purchase order management
+                        Talk to it: Alexa records stock, counts and orders
                     </li>
                     <li>
                         <span class="feature-check">
                             <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.5 4.5-4.5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         </span>
-                        Invoice reconciliation &amp; OCR
+                        Live stock, recon reminders and low-stock orders
                     </li>
                     <li>
                         <span class="feature-check">
                             <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.5 4.5-4.5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         </span>
-                        Vendor price tracking
+                        Orders emailed to vendors automatically
                     </li>
                     <li>
                         <span class="feature-check">
                             <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M1.5 5l2.5 2.5 4.5-4.5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         </span>
-                        Procurement analytics dashboard
+                        AI invoice check against every order
                     </li>
                 </ul>
             </div>
-            <p class="brand-bottom">© 2025 Indian Biryani Company</p>
+            <p class="brand-bottom">© 2026 Inventera</p>
         </aside>
 
         <!-- Welcome Rail -->
@@ -364,15 +365,15 @@
             <div class="form-rail-inner">
 
                 <div class="mobile-brand">
-                    <span class="mobile-mark">IBC</span>
-                    <span class="mobile-name">Indian Biryani Company</span>
+                    <span class="mobile-mark">Inventera</span>
+                    <span class="mobile-name">Voice-first AI inventory agent</span>
                 </div>
 
                 <span class="welcome-eyebrow">Welcome</span>
-                <h1 class="welcome-title">Your procurement<br>hub awaits</h1>
+                <h1 class="welcome-title">Your kitchen stock,<br>by voice</h1>
                 <p class="welcome-body">
-                    Log in to manage vendors, raise purchase orders, reconcile
-                    invoices, and track spend — all in one secure place.
+                    Log in to see live stock, run the recon, order from vendors and
+                    check invoices. Or just ask Alexa: "Alexa, open Inventera".
                 </p>
 
                 {% if messages %}
@@ -389,7 +390,7 @@
                     <a class="btn-primary" href="{% url 'accounts:login' %}">Log In</a>
                 </div>
 
-                <p class="form-footer">© 2025 Indian Biryani Company</p>
+                <p class="form-footer">© 2026 Inventera</p>
             </div>
         </main>
 

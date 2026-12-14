@@ -78,14 +78,14 @@
 
     .date-range-field input[type="date"]:focus {
         outline: none;
-        border-color: #7b1a38;
+        border-color: #B4643C;
     }
 
     .date-range-apply {
         padding: 8px 16px;
-        border: 1px solid #7b1a38;
+        border: 1px solid #B4643C;
         border-radius: 10px;
-        background: #7b1a38;
+        background: #B4643C;
         color: #ffffff;
         font: inherit;
         font-size: 0.9rem;
@@ -294,12 +294,12 @@
         border-radius: 999px;
         border: 1px solid #d8b7c2;
         background: #f7e8ed;
-        box-shadow: inset 0 0 0 1px rgba(123, 26, 56, 0.03);
+        box-shadow: inset 0 0 0 1px rgba(180,100,60, 0.03);
     }
 
     .select-pill-control::after {
         content: "▾";
-        color: #7b1a38;
+        color: #B4643C;
         font-size: 0.78rem;
         font-weight: 700;
         pointer-events: none;
@@ -311,7 +311,7 @@
         -moz-appearance: none;
         border: 0;
         background: transparent;
-        color: #7b1a38;
+        color: #B4643C;
         font-size: 0.88rem;
         font-weight: 700;
         padding-right: 18px;
@@ -330,7 +330,7 @@
     }
 
     .toggle-button.active {
-        background: #7b1a38;
+        background: #B4643C;
         color: #ffffff;
     }
 
@@ -1165,14 +1165,14 @@
     const vendorPriceChangeData = readJsonScript("vendor-price-change-chart-data");
     let productPriceTrendData = readJsonScript("product-price-trend-chart-data");
 
-    buildBarChart("vendorSpendChart", "Total Spend", vendorSpendData, "#7b1a38", {
+    buildBarChart("vendorSpendChart", "Total Spend", vendorSpendData, "#B4643C", {
         showDataLabels: true,
         cleanYAxis: true
     });
     const vendorFrequencyBarColors = vendorFrequencyData.values.map((_, index) => (
-        index === 0 ? "#7b1a38" : "#c77790"
+        index === 0 ? "#B4643C" : "#c77790"
     ));
-    buildBarChart("vendorFrequencyChart", "Orders", vendorFrequencyData, "#b4536b", {
+    buildBarChart("vendorFrequencyChart", "Orders", vendorFrequencyData, "#D49A7A", {
         showDataLabels: true,
         cleanYAxis: true,
         backgroundColor: vendorFrequencyBarColors,
@@ -1198,7 +1198,7 @@
                 {
                     label: "Movement (€)",
                     data: vendorPriceChangeData.values,
-                    backgroundColor: ["#7b1a38", "#b4536b", "#c2410c", "#1d4ed8", "#15803d", "#7c3aed"],
+                    backgroundColor: ["#B4643C", "#D49A7A", "#c2410c", "#1d4ed8", "#15803d", "#7c3aed"],
                     borderColor: "#ffffff",
                     borderWidth: 2,
                     hoverOffset: 8
@@ -1235,7 +1235,7 @@
         quantity: "#8b1e3f",
         value: "#c2410c"
     };
-    const productTrendColors = ["#7b1a38", "#1d4ed8", "#15803d", "#c2410c", "#7c3aed", "#0f766e"];
+    const productTrendColors = ["#B4643C", "#1d4ed8", "#15803d", "#c2410c", "#7c3aed", "#B4643C"];
     let activeTopProductsMetric = "quantity";
     let productPriceTrendChart = null;
     let productPriceTrendRequestController = null;
