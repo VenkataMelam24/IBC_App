@@ -14,12 +14,14 @@ class StockMovement(models.Model):
     USAGE = "usage"
     WASTE = "waste"
     COUNT = "count"
+    REVERSAL = "reversal"
     KIND_CHOICES = [
         (OPENING, "Opening stock"),
         (DELIVERY, "Delivery"),
         (USAGE, "Used"),
         (WASTE, "Waste"),
         (COUNT, "Count correction"),
+        (REVERSAL, "Undo"),
     ]
 
     product = models.ForeignKey("inventory.Product", on_delete=models.CASCADE, related_name="stock_movements")
@@ -29,6 +31,8 @@ class StockMovement(models.Model):
     note = models.CharField(max_length=255, blank=True)
     purchase_order = models.ForeignKey("purchases.PurchaseOrder", on_delete=models.SET_NULL, blank=True, null=True, related_name="stock_movements")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, blank=True, null=True)
+    # An undo is a new movement that cancels an earlier one; nothing is ever deleted.
+    reverses = models.OneToOneField("self", on_delete=models.PROTECT, blank=True, null=True, related_name="reversed_by")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -48,6 +48,9 @@ SYSTEM_PROMPT = (
     "read the 'say' text from the tool result, then ask the next. Never say or look up the expected stock "
     "(no get_stock) during a recon, and never guess an amount: if they did not say a number, ask. "
     "When a tool result has a 'say' text, say exactly that. "
+    "If they say a stock entry was wrong ('undo that', 'cancel it'), use undo_last_stock_change after a yes. "
+    "Stock never goes below zero: if a tool says there is not that much in stock, say how much there is "
+    "and offer to count it. "
     "Amounts always need a unit: if they say 'we have 4 rice', ask 'Four bags, or four kilos?'. "
     "When confirming, always say the number and the unit, e.g. 'Four bags of rice, forty kilos. Shall I record that?'.\n"
     "For 'anything new' or 'what's important', use get_briefing.\n"
@@ -100,7 +103,8 @@ def _claude_tools():
 
 # Tools that change data run only when the user's latest words are a yes to a question the
 # assistant asked: the model cannot skip the confirmation, whatever it decides.
-CHANGING_TOOLS = {"add_to_cart", "set_cart_quantity", "create_purchase_order", "record_stock_used", "record_stock_count", "order_low_stock"}
+CHANGING_TOOLS = {"add_to_cart", "set_cart_quantity", "create_purchase_order", "record_stock_used", "record_stock_count",
+                  "order_low_stock", "undo_last_stock_change"}
 _YES_WORDS = ("yes", "yeah", "yep", "yup", "sure", "ok", "okay", "go ahead", "do it", "please do", "correct", "right",
               "confirm", "haan", "avunu", "aunu", "sari", "cheyyi", "chey")
 

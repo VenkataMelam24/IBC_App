@@ -188,11 +188,22 @@ def _add(product, kind, quantity, user=None, note="", purchase_order=None):
 
 
 def record_usage(product, amount, unit="pack", user=None, waste=False, note=""):
-    """Stock taken out (used in the kitchen, or thrown away)."""
+    """Stock taken out (used in the kitchen, or thrown away). Never more than is in stock:
+    stock cannot go below zero, so if more really went out, the stock was wrong and needs a count."""
     packs = to_packs(product, amount, unit)
     if packs <= 0:
         raise StockError("The amount must be more than zero.")
-    return _add(product, StockMovement.WASTE if waste else StockMovement.USAGE, -packs, user, note)
+    with transaction.atomic():
+        Product.objects.select_for_update().filter(pk=product.pk).first()
+        level = stock_level(product)
+        if level is None:
+            raise StockError("not counted yet. Count it first, then record what is used.")
+        if packs > level:
+            raise StockError(
+                f"only {describe_packs(product, max(level, ZERO))} in stock, so {describe_packs(product, packs)} cannot be taken out. "
+                "If that much was really used, count it so the stock is right."
+            )
+        return _add(product, StockMovement.WASTE if waste else StockMovement.USAGE, -packs, user, note)
 
 
 def record_count(product, amount, unit="pack", user=None, note=""):
@@ -228,6 +239,80 @@ def record_po_delivery(purchase_order):
             _add(item.product, StockMovement.DELIVERY, quantity, purchase_order.created_by, f"Delivered on {purchase_order.po_number}", purchase_order)
         )
     return movements
+
+
+# ---------------------------------------------------------------------------
+# undo
+
+UNDOABLE = {StockMovement.OPENING, StockMovement.USAGE, StockMovement.WASTE, StockMovement.COUNT}
+
+
+def undo_problem(movement):
+    """Why this movement cannot be undone, or None if it can."""
+    if movement.kind not in UNDOABLE:
+        return "Deliveries come from closed orders and are not undone here." if movement.kind == StockMovement.DELIVERY else "An undo cannot be undone; record the change again instead."
+    if hasattr(movement, "reversed_by"):
+        return "Already undone."
+    later_count = StockMovement.objects.filter(
+        product=movement.product, kind__in=(StockMovement.OPENING, StockMovement.COUNT), pk__gt=movement.pk
+    ).exclude(reversed_by__isnull=False).exists()
+    if later_count:
+        return "There is a later count, which already set the stock. Undo that count first, or count again."
+    level = stock_level(movement.product) or ZERO
+    if level - movement.quantity < 0:
+        return f"Undoing this would make the stock negative (only {describe_packs(movement.product, level)} now)."
+    return None
+
+
+def undo_movement(movement, user=None):
+    """Cancel a movement with an opposite one, keeping both in the history."""
+    with transaction.atomic():
+        Product.objects.select_for_update().filter(pk=movement.product_id).first()
+        movement = StockMovement.objects.select_related("product").get(pk=movement.pk)
+        problem = undo_problem(movement)
+        if problem:
+            raise StockError(problem)
+        undo = _add(
+            movement.product, StockMovement.REVERSAL, -movement.quantity, user,
+            f"Undo: {movement.get_kind_display().lower()} of {describe_packs(movement.product, abs(movement.quantity))}",
+        )
+        undo.reverses = movement
+        undo.save(update_fields=["reverses"])
+        return undo
+
+
+def last_undoable(user, product=None, within_minutes=30):
+    """The user's latest stock change that can still be undone (for "undo that" by voice)."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    movements = StockMovement.objects.filter(
+        created_by=user, kind__in=UNDOABLE, reversed_by__isnull=True, created_at__gte=timezone.now() - timedelta(minutes=within_minutes)
+    ).select_related("product")
+    if product is not None:
+        movements = movements.filter(product=product)
+    return movements.order_by("-created_at", "-id").first()
+
+
+def recent_movements(product, limit=3):
+    rows = []
+    for movement in StockMovement.objects.filter(product=product).select_related("created_by", "purchase_order").order_by("-created_at", "-id")[:limit]:
+        rows.append(movement_row(movement))
+    return rows
+
+
+def movement_row(movement):
+    product = movement.product
+    sign = "+" if movement.quantity >= 0 else "\u2212"
+    return {
+        "m": movement,
+        "change_text": f"{sign}{describe_packs(product, abs(movement.quantity))}",
+        "balance_text": describe_packs(product, movement.balance_after),
+        "by": (movement.created_by.get_full_name() or movement.created_by.email or movement.created_by.username) if movement.created_by else "",
+        "undo_problem": undo_problem(movement),
+        "undone": hasattr(movement, "reversed_by"),
+    }
 
 
 # ---------------------------------------------------------------------------

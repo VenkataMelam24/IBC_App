@@ -27,6 +27,7 @@
         <a href="{% url 'stock:stock_list' %}">All products</a>
         <a href="{% url 'stock:stock_list' %}?show=order">To order</a>
         <a href="{% url 'stock:recon' %}" class="active">Recon</a>
+        <a href="{% url 'stock:log' %}">Log</a>
     </div>
 
     <div class="recon-progress{% if not status.due %} done{% endif %}">

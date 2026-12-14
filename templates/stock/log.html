@@ -1,0 +1,30 @@
+{% extends "base_dashboard.html" %}
+{% block title %}Stock log{% endblock %}
+{% block nav_stock %}active{% endblock %}
+{% block extra_css %}{% include "stock/_styles.html" %}{% endblock %}
+
+{% block content %}
+    <div class="page-head">
+        <div>
+            <h1 class="page-title">Stock log</h1>
+            <p class="page-subtitle">Every stock change, newest first: who did what, and the stock after it. Undo cancels a wrong entry with an opposite one; nothing is deleted.</p>
+        </div>
+    </div>
+    <div class="summary">
+        <a href="{% url 'stock:stock_list' %}">All products</a>
+        <a href="{% url 'stock:stock_list' %}?show=order">To order</a>
+        <a href="{% url 'stock:recon' %}">Recon</a>
+        <a href="{% url 'stock:log' %}" class="active">Log</a>
+    </div>
+    <form method="get" style="margin-bottom: 14px;">
+        <select name="product" onchange="this.form.submit()" style="padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; font: inherit;">
+            <option value="">All products</option>
+            {% for p in products %}<option value="{{ p.pk }}" {% if p.pk == selected %}selected{% endif %}>{{ p.display_name }}</option>{% endfor %}
+        </select>
+    </form>
+    {% if rows %}
+        {% include "stock/_movement_table.html" with show_product=True %}
+    {% else %}
+        <div class="empty">No stock changes yet.</div>
+    {% endif %}
+{% endblock %}

@@ -46,6 +46,7 @@ INSTRUCTIONS = (
     "record_stock_count or order_low_stock, tell the user exactly what will change and get a yes. "
     "Creating a purchase order emails it to the vendor at once. "
     "Recon means counting stock, every Monday and Friday: use get_recon_items and record_stock_count. "
+    "A wrong stock entry is cancelled with undo_last_stock_change. "
     "Invoices are uploaded and checked in the IBC app, not through these tools."
 )
 
@@ -521,7 +522,8 @@ def record_stock_used(product: str, amount: float, unit: str = "pack", waste: bo
     try:
         movement = stock.record_usage(found, amount, unit, user=_current_user(), waste=waste)
     except stock.StockError as exc:
-        raise ToolError(str(exc)) from exc
+        # e.g. more than is in stock: tell the user and offer to count it instead.
+        raise ToolError(f"{found.display_name}: {exc}") from exc
     taken = stock.describe_packs(found, -movement.quantity)
     left = stock.describe_packs(found, movement.balance_after)
     status = stock.STATUS_LABELS[stock.stock_status(found, movement.balance_after)]
@@ -605,3 +607,23 @@ def get_recon_items(count: int = 5) -> dict:
             for item in items
         ],
     }
+
+
+@tool
+def undo_last_stock_change(product: str = "") -> dict:
+    """Cancel the user's own latest stock change (used, waste or count) from the last 30 minutes,
+    optionally for one product. The undo is recorded too; nothing is deleted. Say what will be
+    undone and get a yes first."""
+    user = _current_user()
+    found = _find_product(product) if product else None
+    movement = stock.last_undoable(user, found)
+    if movement is None:
+        raise ToolError("There is no recent stock change of yours to undo.")
+    try:
+        undo = stock.undo_movement(movement, user=user)
+    except stock.StockError as exc:
+        raise ToolError(f"{movement.product.display_name}: {exc}") from exc
+    what = f"{movement.get_kind_display().lower()} of {stock.describe_packs(movement.product, abs(movement.quantity))}"
+    left = stock.describe_packs(movement.product, undo.balance_after)
+    return {"undone": what, "product": movement.product.display_name, "in_stock_now": left,
+            "say": f"Undone: {what} of {movement.product.display_name}. {left} in stock now."}

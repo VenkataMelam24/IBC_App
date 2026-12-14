@@ -1,0 +1,17 @@
+<table class="history">
+    <thead><tr><th>When</th>{% if show_product %}<th>Product</th>{% endif %}<th>What</th><th>Change</th><th>Stock after</th><th>By</th><th>Note</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+        <tr{% if r.undone %} style="opacity: 0.55;"{% endif %}>
+            <td>{{ r.m.created_at|date:"M j, H:i" }}</td>
+            {% if show_product %}<td><a href="{% url 'stock:history' r.m.product_id %}">{{ r.m.product.display_name }}</a></td>{% endif %}
+            <td>{{ r.m.get_kind_display }}{% if r.undone %} <small>(undone)</small>{% endif %}</td>
+            <td class="{% if r.m.quantity < 0 %}out{% else %}in{% endif %}">{{ r.change_text }}</td>
+            <td>{{ r.balance_text }}</td>
+            <td>{{ r.by }}</td>
+            <td>{% if r.m.purchase_order %}{{ r.m.purchase_order.po_number }}{% else %}{{ r.m.note }}{% endif %}</td>
+            <td>{% if not r.undo_problem %}<form method="post" action="{% url 'stock:undo' r.m.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="undo-btn">Undo</button></form>{% endif %}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>

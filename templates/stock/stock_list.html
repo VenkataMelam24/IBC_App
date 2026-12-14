@@ -24,6 +24,7 @@
         <a href="{% url 'stock:stock_list' %}" class="{% if not show_order %}active{% endif %}">All products</a>
         <a href="?show=order" class="{% if show_order %}active{% endif %}">To order ({{ needs_order }})</a>
         <a href="{% url 'stock:recon' %}">Recon{% if recon.due %} ({{ recon.left }}){% endif %}</a>
+        <a href="{% url 'stock:log' %}">Log</a>
         {% if not_counted %}<a href="{% url 'stock:stock_list' %}">Not counted yet: {{ not_counted }}</a>{% endif %}
     </div>
 
@@ -75,17 +76,30 @@
                 <div class="suggest">Suggested order: {{ row.suggested }} {% if row.suggested == 1 %}{{ p.get_pack_type_display|lower }}{% else %}{{ p.get_pack_type_display|lower }}s{% endif %}{% if p.stock_max != None %} (fills up to the maximum){% endif %}</div>
             {% endif %}
             <div class="stock-forms">
-                <form method="post" action="{% url 'stock:record' p.pk %}" class="mini-form">
-                    {% csrf_token %}
-                    <label>{% if row.status == "not_counted" %}Count the opening stock, or record use / waste{% else %}Record use, waste or a count{% endif %}</label>
-                    <input name="amount" type="number" step="0.01" min="0" placeholder="Amount" required>
-                    <select name="unit">{% for value, label in row.units %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+                <div class="record-box">
                     {% if row.status != "not_counted" %}
-                        <button name="action" value="usage">Used</button>
-                        <button name="action" value="waste">Waste</button>
+                    <form method="post" action="{% url 'stock:record' p.pk %}" class="record-line">
+                        {% csrf_token %}
+                        <div class="record-label"><strong>Took out</strong><small>Used in the kitchen or thrown away. Takes it out of stock.</small></div>
+                        <div class="record-inputs">
+                            <input name="amount" type="number" step="0.01" min="0" placeholder="Amount" required>
+                            <select name="unit">{% for value, label in row.units %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+                            <button name="action" value="usage">Used</button>
+                            <button name="action" value="waste">Waste</button>
+                        </div>
+                    </form>
                     {% endif %}
-                    <button name="action" value="count" class="primary">{% if row.status == "not_counted" %}Set stock{% else %}Count{% endif %}</button>
-                </form>
+                    <form method="post" action="{% url 'stock:record' p.pk %}" class="record-line">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="count">
+                        <div class="record-label"><strong>{% if row.status == "not_counted" %}Opening stock{% else %}Counted{% endif %}</strong><small>{% if row.status == "not_counted" %}Count what is there now to start tracking.{% else %}What is really there now. Stock is set to this number.{% endif %}</small></div>
+                        <div class="record-inputs">
+                            <input name="amount" type="number" step="0.01" min="0" placeholder="Amount" required>
+                            <select name="unit">{% for value, label in row.units %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+                            <button class="primary">Save count</button>
+                        </div>
+                    </form>
+                </div>
                 <div class="mini-form limits-view">
                     <label>Limits in {{ p.get_pack_type_display|lower }}s</label>
                     {% if p.stock_min == None and p.stock_reorder_point == None and p.stock_max == None %}
@@ -98,6 +112,21 @@
                     <a href="{% url 'inventory:edit_product' p.pk %}" style="margin-left: auto;">Edit in Master Inventory</a>
                 </div>
             </div>
+            {% if row.recent %}
+            <div class="recent">
+                <div class="recent-head"><span>Recent changes</span><a href="{% url 'stock:history' p.pk %}">Full history &rarr;</a></div>
+                {% for r in row.recent %}
+                    <div class="recent-row{% if r.undone %} undone{% endif %}">
+                        <span class="recent-what">{{ r.m.get_kind_display }}</span>
+                        <span class="{% if r.m.quantity < 0 %}out{% else %}in{% endif %}">{{ r.change_text }}</span>
+                        <span class="recent-meta">{{ r.m.created_at|timesince }} ago{% if r.by %} &middot; {{ r.by }}{% endif %}{% if r.undone %} &middot; undone{% endif %}</span>
+                        {% if not r.undo_problem %}
+                            <form method="post" action="{% url 'stock:undo' r.m.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="undo-btn" title="Cancel this change">Undo</button></form>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+            {% endif %}
         </div>
         {% endwith %}
     {% empty %}

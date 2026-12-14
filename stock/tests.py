@@ -146,3 +146,73 @@ class OrderListTests(StockTestBase):
         self.assertEqual(CartItem.objects.get().quantity, 4)
         response = self.client.post("/stock/order/", {"selected": "1"}, follow=True)
         self.assertContains(response, "Tick at least one product")
+
+
+class NoNegativeStockTests(StockTestBase):
+    def test_usage_cannot_take_more_than_is_in_stock(self):
+        with self.assertRaisesRegex(services.StockError, "not counted yet"):
+            services.record_usage(self.rice, 1)
+        services.record_count(self.rice, 2)
+        services.record_usage(self.rice, 2)  # exactly what is there: fine, now 0
+        with self.assertRaisesRegex(services.StockError, r"only 0 bags \(0 kg\) in stock"):
+            services.record_usage(self.rice, 5, "kg", waste=True)
+        self.assertEqual(services.stock_level(self.rice), Decimal("0.00"))
+
+    def test_stock_page_shows_why(self):
+        services.record_count(self.rice, 1)
+        self.client.force_login(self.user)
+        response = self.client.post(f"/stock/{self.rice.pk}/record/", {"action": "usage", "amount": "2", "unit": "pack"}, follow=True)
+        self.assertContains(response, "Rice bag 10kg: only 1 bag (10 kg) in stock")
+        self.assertEqual(services.stock_level(self.rice), Decimal("1.00"))
+
+
+class UndoTests(StockTestBase):
+    def test_undo_keeps_history_and_restores_stock(self):
+        services.record_count(self.rice, 5, user=self.user)
+        used = services.record_usage(self.rice, 2, user=self.user)
+        undo = services.undo_movement(used, user=self.user)
+        self.assertEqual((undo.kind, undo.quantity, undo.balance_after), (StockMovement.REVERSAL, Decimal("2.00"), Decimal("5.00")))
+        self.assertEqual(StockMovement.objects.count(), 3)  # nothing deleted
+        with self.assertRaisesRegex(services.StockError, "Already undone"):
+            services.undo_movement(used)
+        with self.assertRaisesRegex(services.StockError, "cannot be undone"):
+            services.undo_movement(undo)
+
+    def test_a_later_count_blocks_undo_of_earlier_entries(self):
+        services.record_count(self.rice, 5, user=self.user)
+        used = services.record_usage(self.rice, 1, user=self.user)
+        services.record_count(self.rice, 4, user=self.user)
+        self.assertIn("later count", services.undo_problem(used))
+
+    def test_undo_cannot_make_stock_negative(self):
+        count = services.record_count(self.rice, 3, user=self.user)
+        services.record_usage(self.rice, 3, user=self.user)
+        self.assertIn("negative", services.undo_problem(count))
+
+    def test_screens_show_recent_changes_log_and_undo(self):
+        services.record_count(self.rice, 5, user=self.user)
+        used = services.record_usage(self.rice, 2, user=self.user)
+        self.client.force_login(self.user)
+        page = self.client.get("/stock/")
+        self.assertContains(page, "Recent changes")
+        self.assertContains(page, "Took out")
+        self.assertContains(page, "Undo")
+        self.assertContains(self.client.get("/stock/log/"), "Rice bag 10kg")
+        response = self.client.post(f"/stock/movement/{used.pk}/undo/", {"next": "/stock/log/"}, follow=True)
+        self.assertContains(response, "undone (used)")
+        self.assertEqual(services.stock_level(self.rice), Decimal("5.00"))
+
+    def test_voice_undo_last_change(self):
+        from connector import server
+
+        services.record_count(self.rice, 5, user=self.user)
+        services.record_usage(self.rice, 2, user=self.user)
+        tool = server.mcp._tool_manager.get_tool("undo_last_stock_change").fn.__wrapped__
+        server_user = server._current_user
+        server._current_user = lambda: self.user
+        try:
+            result = tool(product="rice")
+        finally:
+            server._current_user = server_user
+        self.assertIn("Undone: used of 2 bags (20 kg)", result["say"])
+        self.assertEqual(services.stock_level(self.rice), Decimal("5.00"))
