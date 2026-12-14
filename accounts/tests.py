@@ -807,3 +807,21 @@ class InvoiceUploadSecurityTests(TestCase):
         big_content = b"A" * (MAX_INVOICE_FILE_SIZE_BYTES + 1)
         response = self._upload("big.pdf", big_content, "application/pdf")
         self.assertRedirects(response, reverse("purchases:po_list"))
+
+
+class ReleaseCommandTests(TestCase):
+    def test_creates_first_login_once_and_never_overwrites(self):
+        from django.contrib.auth import authenticate, get_user_model
+        from django.core.management import call_command
+        from unittest import mock
+        env = {"INITIAL_USER_EMAIL": "Demo@Example.com", "INITIAL_USER_PASSWORD": "first-Pass-1"}
+        with mock.patch.dict("os.environ", env):
+            call_command("release", verbosity=0)
+        user = get_user_model().objects.get(email="demo@example.com")
+        self.assertTrue(user.check_password("first-Pass-1"))
+        user.set_password("changed-later-2"); user.save()
+        with mock.patch.dict("os.environ", env):
+            call_command("release", verbosity=0)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password("changed-later-2"))
+        self.assertEqual(get_user_model().objects.filter(email="demo@example.com").count(), 1)

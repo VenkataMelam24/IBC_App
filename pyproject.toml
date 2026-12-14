@@ -40,5 +40,6 @@ dependencies = [
 
 [tool.vercel.scripts]
 # Runs on Vercel after dependencies are installed, with the project's env vars
-# (DATABASE_URL from Vercel Storage): apply database migrations before each deploy.
-build = "python manage.py migrate --noinput"
+# (DATABASE_URL from Vercel Storage): apply migrations and create the first login
+# (INITIAL_USER_EMAIL / INITIAL_USER_PASSWORD) before each deploy.
+build = "python manage.py release"

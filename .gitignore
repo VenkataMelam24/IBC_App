@@ -25,3 +25,7 @@ staticfiles/
 # Vercel
 .env.local
 .vercel/
+.env.vercel
+.env.production.local
+.vercel
+.env*
